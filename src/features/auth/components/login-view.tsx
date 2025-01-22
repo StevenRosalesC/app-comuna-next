@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+
 import LoginForm from '@/components/auth/login-form';
 import Image from 'next/image';
 
@@ -13,15 +12,6 @@ export const metadata: Metadata = {
 export default function LoginViewPage() {
   return (
     <div className='relative h-screen flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-2 lg:px-0'>
-      <Link
-        href='/examples/authentication'
-        className={cn(
-          buttonVariants({ variant: 'ghost' }),
-          'absolute right-4 top-4 hidden md:right-8 md:top-8'
-        )}
-      >
-        Login
-      </Link>
       <div className='relative hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex order-last'>
         <div className='absolute inset-0 bg-zinc-900'>
           <Image
@@ -32,6 +22,23 @@ export default function LoginViewPage() {
           />
         </div>
         <div className='relative z-20 flex items-center text-lg font-medium'>
+          <Link className='flex items-center space-x-2' href='/'>
+            <svg
+              xmlns='http://www.w3.org/2000/svg'
+              className='w-8 h-8'
+              fill='none'
+              viewBox='0 0 24 24'
+              stroke='currentColor'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth='2'
+                d='M11 19l-7-7 7-7m8 14l-7-7 7-7'
+              />
+            </svg>
+            <span>Regresar</span>
+          </Link>
           <span
             className='text-2xl font-bold tracking-tight text-white dark:text-white w-full text-end'
           >

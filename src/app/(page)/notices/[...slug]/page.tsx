@@ -10,7 +10,7 @@ interface Props {
   params: { slug: string; id: string };
 }
 
-export default async function PostPage({ params }: Props) {
+export default async function PreviewNotice({ params }: Props) {
   const { slug } = params;
   const notice = await getNotice(slug[0]);
 

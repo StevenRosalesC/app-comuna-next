@@ -10,22 +10,24 @@ interface Props {
   params: { slug: string; id: string };
 }
 
-export default async function PostPage({ params }: Props) {
+export default async function PreviewNotice({ params }: Props) {
   const { slug } = params;
   const notice = await getNotice(slug[0]);
 
   if (!notice) return notFound();
-
-  const readingTime = Math.ceil(1500 / 150);
+  const allCharacters = notice.content
+    .replace(/<[^>]*>/g, '')
+    .trim().length
+  const readingTime = Math.ceil(allCharacters / 1000) || 1;
 
   return (
     <article className='flex flex-col items-center px-6 py-10 '>
       <PostHeader
         title={notice.title}
-        author={'Unknown'}
-        createdAt={notice.createdAt}
+        author={notice.createdBy}
+        createdAt={notice.createdAt || new Date().toISOString()}
+        cover={notice.coverImageUrl || '/not-found.jpg'}
         readingTime={readingTime}
-        cover='/not-found.webp'
       />
       <div className='grid w-full grid-cols-1 gap-6 lg:w-auto lg:grid-cols-[minmax(auto,256px)_minmax(720px,1fr)_minmax(auto,256px)] lg:gap-12'>
         <PostSharing />

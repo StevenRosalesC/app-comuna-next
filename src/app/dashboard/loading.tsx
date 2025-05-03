@@ -1,17 +1,20 @@
-import { Button } from '@/components/ui/button';
+import Image from "next/image";
 
 export default function loading() {
   return (
-    <div className='flex min-h-screen items-center justify-center'>
-      <Button type='button' disabled>
-        <div className='m-[10px] flex items-center justify-center'>
-          <div className='h-5 w-5 animate-spin rounded-full border-4 border-solid border-white border-t-transparent'></div>
-          <div className='ml-2'>
-            {' '}
-            Espere un momento... <div></div>
-          </div>
-        </div>
-      </Button>
+    <div className="relative flex justify-center items-center w-screen h-screen gap-5 dark:bg-gray-900">
+      <div className="flex justify-center items-center">
+        <div className="absolute animate-spin rounded-md h-32 w-32 border-4  border-emerald-500"></div>
+        <Image
+          src="/icon.webp"
+          className="rounded-full h-28 w-28 animate-horizontal-spin"
+          alt="Tailwindflex Logo"
+          width={100}
+          height={100}
+        />
+      </div>
+      <span className="text-2xl text-emerald-500">Comuna Bambil Collao, Espere un momento...</span>
+
     </div>
-  );
+  )
 }

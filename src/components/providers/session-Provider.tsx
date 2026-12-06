@@ -72,6 +72,7 @@ export const SessionProvider = ({
     'read',
     'read_collection',
     'read_fund',
+    'read_land_plot',
     'view_summary',
     'list_all'
   ]);

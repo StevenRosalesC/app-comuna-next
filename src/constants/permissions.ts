@@ -13,6 +13,7 @@ export enum ValidModules {
   REPORTS = 'reports',
   COLLECTIONS = 'collections',
   FUNDS = 'funds',
+  LAND_PLOTS = 'land-plots',
 }
 
 export enum ValidActions {
@@ -73,6 +74,12 @@ export enum ValidActions {
   READ_FUND = 'read_fund',
   UPDATE_FUND = 'update_fund',
   CREATE_FUND_MOVEMENT = 'create_fund_movement',
+  // Land Plots Actions
+  READ_LAND_PLOT = 'read_land_plot',
+  CREATE_LAND_PLOT = 'create_land_plot',
+  UPDATE_LAND_PLOT = 'update_land_plot',
+  DELETE_LAND_PLOT = 'delete_land_plot',
+  EXPORT_LAND_PLOTS = 'export_land_plots',
 }
 
 export const modulesPermissions: ModulePermissionConfig[] = [
@@ -213,6 +220,18 @@ export const modulesPermissions: ModulePermissionConfig[] = [
     label: 'Fondos Comunitarios'
   },
   {
+    module: ValidModules.LAND_PLOTS,
+    route: '/dashboard/land-plots',
+    actions: [
+      ValidActions.READ_LAND_PLOT,
+      ValidActions.CREATE_LAND_PLOT,
+      ValidActions.UPDATE_LAND_PLOT,
+      ValidActions.DELETE_LAND_PLOT,
+      ValidActions.EXPORT_LAND_PLOTS,
+    ],
+    label: 'Terrenos'
+  },
+  {
     module: ValidModules.REPORTS,
     route: '/dashboard/reports',
     actions: [
@@ -259,6 +278,7 @@ export const validPermissions = [
   ValidModules.CASH_MANAGEMENT,
   ValidModules.COLLECTIONS,
   ValidModules.FUNDS,
+  ValidModules.LAND_PLOTS,
   ValidModules.ANALYTICS
 ];
 

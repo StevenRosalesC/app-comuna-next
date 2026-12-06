@@ -11,6 +11,7 @@ import PageContainer from '@/components/layout/page-container';
 import MemberPayment from '@/components/dashboard/members/member-payment';
 import { PaymentHistoryTable } from '@/components/dashboard/members/payment-history-table';
 import DocumentUpload from '@/components/dashboard/members/document-upload';
+import { MemberLandPlots } from '@/components/dashboard/members/member-land-plots';
 import {
   Card,
   CardContent,
@@ -39,7 +40,8 @@ import {
   IdCard,
   Building2,
   FileCheck2,
-  Sparkles
+  Sparkles,
+  LandPlot
 } from 'lucide-react';
 
 function MemberPageSkeleton() {
@@ -117,6 +119,9 @@ export default function MemberPage() {
   ]);
   const canCreatePayment = usePermission(ValidModules.MEMBERS, [
     ValidActions.CREATE_PAYMENT
+  ]);
+  const canReadLandPlots = usePermission(ValidModules.LAND_PLOTS, [
+    ValidActions.READ_LAND_PLOT
   ]);
 
   const {
@@ -345,7 +350,7 @@ export default function MemberPage() {
 
         {/* Tabbed Sections */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className='w-full space-y-4'>
-          <TabsList className='grid grid-cols-2 md:grid-cols-4 w-full md:w-auto h-auto p-1 bg-muted/60'>
+          <TabsList className='flex flex-wrap w-full md:w-auto h-auto p-1 bg-muted/60 gap-1'>
             {canCreatePayment && (
               <TabsTrigger value='payment' className='text-xs py-2 gap-1.5'>
                 <DollarSign className='h-4 w-4' /> Registrar Pago
@@ -354,6 +359,11 @@ export default function MemberPage() {
             {canReadHistoryPayments && (
               <TabsTrigger value='history' className='text-xs py-2 gap-1.5'>
                 <Receipt className='h-4 w-4' /> Historial de Recibos
+              </TabsTrigger>
+            )}
+            {canReadLandPlots && (
+              <TabsTrigger value='land-plots' className='text-xs py-2 gap-1.5'>
+                <LandPlot className='h-4 w-4' /> Terrenos
               </TabsTrigger>
             )}
             <TabsTrigger value='documents' className='text-xs py-2 gap-1.5'>
@@ -375,6 +385,13 @@ export default function MemberPage() {
           {canReadHistoryPayments && (
             <TabsContent value='history' className='space-y-4 outline-none'>
               <PaymentHistoryTable memberId={member.memberId} />
+            </TabsContent>
+          )}
+
+          {/* Tab: Assigned land plots */}
+          {canReadLandPlots && (
+            <TabsContent value='land-plots' className='space-y-4 outline-none'>
+              <MemberLandPlots memberId={member.memberId} />
             </TabsContent>
           )}
 

@@ -50,7 +50,8 @@ import {
   Megaphone,
   Coins,
   Receipt,
-  Wallet
+  Wallet,
+  MapPinned
 } from 'lucide-react';
 
 export type Icon = LucideIcon;
@@ -123,5 +124,6 @@ export const Icons = {
   vault: Vault,
   megaphone: Megaphone,
   coins: Coins,
-  receipt: Receipt
+  receipt: Receipt,
+  map: MapPinned
 };

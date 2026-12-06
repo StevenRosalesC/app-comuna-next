@@ -45,8 +45,15 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 ### Dashboard privado (RBAC)
 
-- Registro de personas (persons) y gestión de comuneros
+- Registro de personas (persons) y gestión de comuneros (incluyendo pestaña de terrenos asignados)
+- Mapa catastral interactivo de terrenos (`/dashboard/land-plots`):
+  - Dibujo y edición de polígonos sobre mapa satelital/vectorial con cálculo en vivo de área (m²) y perímetro (m), *snapping* de vértices y validación de auto-intersecciones
+  - Proveedor y capas configurables por variables de entorno: **MapLibre GL** gratuito (tiles satelitales HD propios en MinIO/QGIS, MapTiler Streets v4 vectorial con huellas de viviendas, Esri Wayback sin nubes y OpenStreetMap) o **Google Maps HD** opcional
+  - Coloración temática dinámica por estado del terreno, barrio o estado de cuotas anuales del comunero
+  - Generación automática estandarizada de código de lote (`{BARRIO}-{USO}-{ESTADO}-{001}`) y nombre sugerido
+  - Filtros, tarjetas KPI, vista Mapa/Lista persistente, panel lateral de detalle y exportación GeoJSON
 - Control de cuotas anuales y pagos de miembros
+- Colectas solidarias y fondos comunitarios (Kardex)
 - Gestión de catálogos de requisitos y tipos de documento
 - Gestión de catálogos de barrios/sectores
 - Backoffice de noticias (crear, editar, previsualizar, publicar) con editor de texto enriquecido
@@ -56,13 +63,14 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 ## Stack Tecnológico
 
-- Next.js (App Router) + React + TypeScript
-- Tailwind CSS + shadcn/ui (Radix UI)
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS v4 + shadcn/ui (Radix UI)
+- Mapas y GIS: MapLibre GL JS (`react-map-gl`), Terra Draw, Turf.js y soporte opcional `@vis.gl/react-google-maps`
 - Auth.js (NextAuth v5 beta)
 - TanStack Query + TanStack Table
 - React Hook Form + Zod
 - next-themes (theme switcher)
-- Proveedores de almacenamiento opcionales: MinIO (compatible S3) e ImageKit
+- Proveedores de almacenamiento opcionales: MinIO (compatible S3, también usado para alojar tiles satelitales HD propios) e ImageKit
 
 ## Estructura del Proyecto
 
@@ -71,7 +79,7 @@ src/
   app/
     (page)/                 # Sitio público (home, notices, about, contact)
     auth/                   # Páginas de autenticación (login, reset password, etc.)
-    dashboard/              # Dashboard privado
+    dashboard/              # Dashboard privado (members, land-plots, collections, funds, cash, etc.)
     api/                    # Rutas API de Next.js (ej. images proxy)
   components/               # Componentes compartidos y UI del sitio/dashboard
   features/                 # Módulos por feature (overview, profile, products, kanban, etc.)
@@ -122,6 +130,17 @@ Variables comunes:
 | `IMAGEKIT_URL_ENDPOINT` | Endpoint de ImageKit (opcional) |
 | `IMAGEKIT_PUBLIC_KEY` | Public key de ImageKit (opcional) |
 | `IMAGEKIT_PRIVATE_KEY` | Private key de ImageKit (opcional) |
+| `NEXT_PUBLIC_MAP_PROVIDER` | Motor de mapa: `maplibre` (gratis/por defecto) o `google` (requiere API key de Google Maps) |
+| `NEXT_PUBLIC_MAP_CUSTOM_TILES_URL` | URL opcional de tiles satelitales XYZ propios (ej. MinIO/QGIS `.../tiles-bambil/{z}/{x}/{y}.jpg`) |
+| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MIN_ZOOM` | Zoom mínimo de los tiles propios (por defecto: `12`) |
+| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MAX_ZOOM` | Zoom nativo máximo de los tiles propios (por defecto: `20`) |
+| `NEXT_PUBLIC_MAP_CUSTOM_TILES_BOUNDS` | Límites geográficos de los tiles propios (`oeste,sur,este,norte`) |
+| `NEXT_PUBLIC_MAPTILER_API_KEY` | Clave gratuita opcional de MapTiler para vista vectorial Streets v4 con huellas de casas |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | API key opcional de Google Maps JS (solo se usa con `NEXT_PUBLIC_MAP_PROVIDER=google`) |
+| `NEXT_PUBLIC_MAP_DEFAULT_LAT` | Latitud inicial del centro del mapa |
+| `NEXT_PUBLIC_MAP_DEFAULT_LNG` | Longitud inicial del centro del mapa |
+| `NEXT_PUBLIC_MAP_DEFAULT_ZOOM` | Nivel de zoom inicial del mapa |
+| `NEXT_PUBLIC_MAP_SATELLITE_TILES_URL` | URL opcional para sobreescribir la capa satelital de respaldo |
 
 ### Ejecutar
 

@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { LandPlotsMapProps } from './land-plots-map';
 
 const MapLoadingFallback = () => (
-  <div className='relative h-[calc(100vh-19rem)] min-h-[520px] w-full overflow-hidden rounded-xl border bg-muted'>
+  <div className='relative h-[65dvh] min-h-[400px] w-full overflow-hidden rounded-xl border bg-muted sm:h-[calc(100dvh-19rem)] sm:min-h-[520px]'>
     <Skeleton className='h-full w-full' />
     <div className='absolute inset-0 flex items-center justify-center'>
       <span className='rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground shadow'>

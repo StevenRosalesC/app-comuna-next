@@ -1,5 +1,6 @@
 export interface NoticeCreation {
   title: string;
+  slug?: string;
   description: string;
   coverImageUrl: string;
   content: string;

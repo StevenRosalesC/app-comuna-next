@@ -1,6 +1,23 @@
+import axios from 'axios';
 import { Notice } from 'types/dashboard';
 import apiCommunity from '@/utils/communityApi';
 import { NoticeCreation } from 'types/notices';
+
+function extractApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const raw = error.response?.data?.message;
+    if (Array.isArray(raw) && raw.length > 0) {
+      return String(raw[0]);
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw;
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
 
 export const getAllNotices = async (
   limit?: number,
@@ -27,11 +44,9 @@ export const getNotice = async (id: string): Promise<Notice | null> => {
     const { data: notice } = await apiCommunity.get<Notice>(`/news/${id}`);
     return notice;
   } catch (error) {
-    if (error instanceof Error) {
-      throw new Error(error.message);
-    } else {
-      throw new Error('Error al obtener la noticia');
-    }
+    throw new Error(
+      extractApiErrorMessage(error, 'Error al obtener la noticia')
+    );
   }
 };
 
@@ -39,17 +54,18 @@ export const createNotice = async (
   notice: NoticeCreation
 ): Promise<Notice | null> => {
   try {
-    const { data: newNotice } = await apiCommunity.post<Notice>(
-      '/news',
-      notice
-    );
+    const { data: newNotice } = await apiCommunity.post<Notice>('/news', {
+      title: notice.title.trim(),
+      slug: notice.slug?.trim() || undefined,
+      description: notice.description.trim(),
+      coverImageUrl: notice.coverImageUrl?.trim() || '/not-found-1.webp',
+      content: notice.content,
+      type: notice.type,
+      published: notice.published ?? false
+    });
     return newNotice;
   } catch (error) {
-    if (error instanceof Error) {
-      throw new Error(error.message);
-    } else {
-      throw new Error('Error al crear la noticia');
-    }
+    throw new Error(extractApiErrorMessage(error, 'Error al crear la noticia'));
   }
 };
 
@@ -57,6 +73,7 @@ export const updateNotice = async (
   id: string,
   {
     title,
+    slug,
     description,
     coverImageUrl,
     content,
@@ -68,9 +85,10 @@ export const updateNotice = async (
     const { data: updatedNotice } = await apiCommunity.patch<Notice>(
       `/news/${id}`,
       {
-        title,
-        description,
-        coverImageUrl: coverImageUrl !== '' ? coverImageUrl : '/not-found.webp',
+        title: title.trim(),
+        slug: slug?.trim() || undefined,
+        description: description.trim(),
+        coverImageUrl: coverImageUrl?.trim() || '/not-found-1.webp',
         content,
         type,
         published: published ?? false
@@ -78,10 +96,8 @@ export const updateNotice = async (
     );
     return updatedNotice;
   } catch (error) {
-    if (error instanceof Error) {
-      throw new Error(error.message);
-    } else {
-      throw new Error('Error al actualizar la noticia');
-    }
+    throw new Error(
+      extractApiErrorMessage(error, 'Error al actualizar la noticia')
+    );
   }
 };

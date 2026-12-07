@@ -40,6 +40,19 @@ const nextConfig = {
     optimizeCss: false,
     cpus: 1
   },
+  async headers() {
+    return [
+      {
+        source: '/maps/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400'
+          }
+        ]
+      }
+    ];
+  },
   // module: {
   //   rules: [
   //     {

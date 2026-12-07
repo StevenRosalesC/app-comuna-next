@@ -90,6 +90,23 @@
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 }
 
@@ -111,8 +128,10 @@
   .hover-elevation-dark {
     transition: background-color 0.2s ease;
   }
-  .hover-elevation-dark:hover {
-    background-color: rgba(255, 255, 255, 0.03);
+  @media (hover: hover) and (pointer: fine) {
+    .hover-elevation-dark:hover {
+      background-color: rgba(255, 255, 255, 0.03);
+    }
   }
 }
 @layer utilities {

@@ -7,7 +7,7 @@ import { ViewTransitions } from 'next-view-transitions';
 // import { auth } from '@/lib/auth';
 import Providers from '@/components/layout/providers';
 import { Toaster } from '@/components/ui/sonner';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Lato, Geist } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import { cn } from "@/lib/utils";
@@ -17,6 +17,17 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 export const metadata: Metadata = {
   title: 'Comuna Bambil Collao | App',
   description: 'App de la Comuna Bambil Collao'
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' }
+  ]
 };
 
 const lato = Lato({

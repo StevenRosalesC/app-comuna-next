@@ -50,7 +50,7 @@ Spanish version: [README.es.md](README.es.md)
 - People registry (persons) and community members management (including assigned land plots tab)
 - Interactive cadastral land plots map (`/dashboard/land-plots`):
   - Draw and edit plot polygons directly on satellite/vector maps with live area (m²) and perimeter (m) measurements, vertex snapping, and self-intersection validation
-  - Flexible map provider & layers via environment variables: free **MapLibre GL** (custom QGIS/MinIO HD satellite tiles, MapTiler Streets v4 vector with house footprints, cloud-free Esri Wayback, OpenStreetMap) or optional **Google Maps HD**
+  - Flexible map provider & layers via environment variables: free **MapLibre GL** (bundled HD satellite PMTiles in `public/maps/bambil.pmtiles`, MapTiler Streets v4 vector with house footprints, cloud-free Esri Wayback, OpenStreetMap) or optional **Google Maps HD**
   - Dynamic thematic coloring by plot status, neighborhood, or member annual fee payment status
   - Automatic standardized plot code (`{BARRIO}-{USO}-{ESTADO}-{001}`) and suggested name generation
   - Filters, KPI cards, persistent map/list views, detail drawer, and GeoJSON export
@@ -67,12 +67,12 @@ Spanish version: [README.es.md](README.es.md)
 
 - Next.js 16 (App Router) + React 19 + TypeScript
 - Tailwind CSS v4 + shadcn/ui (Radix UI)
-- Mapping & GIS: MapLibre GL JS (`react-map-gl`), Terra Draw, Turf.js, optional `@vis.gl/react-google-maps`
+- Mapping & GIS: MapLibre GL JS (`react-map-gl`), PMTiles (`pmtiles`), Terra Draw, Turf.js, optional `@vis.gl/react-google-maps`
 - Auth.js (NextAuth v5 beta)
 - TanStack Query + TanStack Table
 - React Hook Form + Zod
 - next-themes (theme switcher)
-- Optional storage providers: MinIO (S3-compatible, also used for self-hosted HD map tiles) and ImageKit
+- Optional storage providers: MinIO (S3-compatible) and ImageKit
 
 ## Project Structure
 
@@ -132,11 +132,7 @@ Common variables:
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit endpoint (optional) |
 | `IMAGEKIT_PUBLIC_KEY` | ImageKit public key (optional) |
 | `IMAGEKIT_PRIVATE_KEY` | ImageKit private key (optional) |
-| `NEXT_PUBLIC_MAP_PROVIDER` | Map engine: `maplibre` (free/default) or `google` (requires Google Maps API key) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_URL` | Optional self-hosted XYZ satellite tiles URL (e.g. MinIO/QGIS `.../tiles-bambil/{z}/{x}/{y}.jpg`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MIN_ZOOM` | Minimum zoom for custom tiles (default: `12`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MAX_ZOOM` | Maximum native zoom for custom tiles (default: `20`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_BOUNDS` | Custom tile bounds as `west,south,east,north` |
+| `NEXT_PUBLIC_MAP_PROVIDER` | Map engine: `maplibre` (free/default, serves bundled `/maps/bambil.pmtiles`) or `google` (requires Google Maps API key) |
 | `NEXT_PUBLIC_MAPTILER_API_KEY` | Optional free MapTiler key to enable Streets v4 vector view with building footprints |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional Google Maps JS API key (only used when `NEXT_PUBLIC_MAP_PROVIDER=google`) |
 | `NEXT_PUBLIC_MAP_DEFAULT_LAT` | Initial map center latitude |

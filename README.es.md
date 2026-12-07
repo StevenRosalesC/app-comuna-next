@@ -48,7 +48,7 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 - Registro de personas (persons) y gestión de comuneros (incluyendo pestaña de terrenos asignados)
 - Mapa catastral interactivo de terrenos (`/dashboard/land-plots`):
   - Dibujo y edición de polígonos sobre mapa satelital/vectorial con cálculo en vivo de área (m²) y perímetro (m), *snapping* de vértices y validación de auto-intersecciones
-  - Proveedor y capas configurables por variables de entorno: **MapLibre GL** gratuito (tiles satelitales HD propios en MinIO/QGIS, MapTiler Streets v4 vectorial con huellas de viviendas, Esri Wayback sin nubes y OpenStreetMap) o **Google Maps HD** opcional
+  - Proveedor y capas configurables por variables de entorno: **MapLibre GL** gratuito (ortofoto satelital HD autocontenida en `public/maps/bambil.pmtiles`, MapTiler Streets v4 vectorial con huellas de viviendas, Esri Wayback sin nubes y OpenStreetMap) o **Google Maps HD** opcional
   - Coloración temática dinámica por estado del terreno, barrio o estado de cuotas anuales del comunero
   - Generación automática estandarizada de código de lote (`{BARRIO}-{USO}-{ESTADO}-{001}`) y nombre sugerido
   - Filtros, tarjetas KPI, vista Mapa/Lista persistente, panel lateral de detalle y exportación GeoJSON
@@ -65,12 +65,12 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 - Next.js 16 (App Router) + React 19 + TypeScript
 - Tailwind CSS v4 + shadcn/ui (Radix UI)
-- Mapas y GIS: MapLibre GL JS (`react-map-gl`), Terra Draw, Turf.js y soporte opcional `@vis.gl/react-google-maps`
+- Mapas y GIS: MapLibre GL JS (`react-map-gl`), PMTiles (`pmtiles`), Terra Draw, Turf.js y soporte opcional `@vis.gl/react-google-maps`
 - Auth.js (NextAuth v5 beta)
 - TanStack Query + TanStack Table
 - React Hook Form + Zod
 - next-themes (theme switcher)
-- Proveedores de almacenamiento opcionales: MinIO (compatible S3, también usado para alojar tiles satelitales HD propios) e ImageKit
+- Proveedores de almacenamiento opcionales: MinIO (compatible S3) e ImageKit
 
 ## Estructura del Proyecto
 
@@ -130,11 +130,7 @@ Variables comunes:
 | `IMAGEKIT_URL_ENDPOINT` | Endpoint de ImageKit (opcional) |
 | `IMAGEKIT_PUBLIC_KEY` | Public key de ImageKit (opcional) |
 | `IMAGEKIT_PRIVATE_KEY` | Private key de ImageKit (opcional) |
-| `NEXT_PUBLIC_MAP_PROVIDER` | Motor de mapa: `maplibre` (gratis/por defecto) o `google` (requiere API key de Google Maps) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_URL` | URL opcional de tiles satelitales XYZ propios (ej. MinIO/QGIS `.../tiles-bambil/{z}/{x}/{y}.jpg`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MIN_ZOOM` | Zoom mínimo de los tiles propios (por defecto: `12`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_MAX_ZOOM` | Zoom nativo máximo de los tiles propios (por defecto: `20`) |
-| `NEXT_PUBLIC_MAP_CUSTOM_TILES_BOUNDS` | Límites geográficos de los tiles propios (`oeste,sur,este,norte`) |
+| `NEXT_PUBLIC_MAP_PROVIDER` | Motor de mapa: `maplibre` (gratis/por defecto, usa `/maps/bambil.pmtiles` integrado) o `google` (requiere API key de Google Maps) |
 | `NEXT_PUBLIC_MAPTILER_API_KEY` | Clave gratuita opcional de MapTiler para vista vectorial Streets v4 con huellas de casas |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | API key opcional de Google Maps JS (solo se usa con `NEXT_PUBLIC_MAP_PROVIDER=google`) |
 | `NEXT_PUBLIC_MAP_DEFAULT_LAT` | Latitud inicial del centro del mapa |

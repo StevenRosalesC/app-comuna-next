@@ -13,31 +13,13 @@ export const MAPTILER_API_KEY =
   process.env.NEXT_PUBLIC_MAPTILER_API_KEY?.trim() || '';
 export const HAS_MAPTILER_KEY = Boolean(MAPTILER_API_KEY);
 
-export const CUSTOM_TILES_URL =
-  process.env.NEXT_PUBLIC_MAP_CUSTOM_TILES_URL?.trim() || '';
-export const HAS_CUSTOM_TILES = Boolean(CUSTOM_TILES_URL);
-
-export const CUSTOM_TILES_MIN_ZOOM =
-  Number(process.env.NEXT_PUBLIC_MAP_CUSTOM_TILES_MIN_ZOOM) || 12;
-export const CUSTOM_TILES_MAX_ZOOM =
-  Number(process.env.NEXT_PUBLIC_MAP_CUSTOM_TILES_MAX_ZOOM) || 20;
-
-function parseBounds(
-  raw: string | undefined
-): [number, number, number, number] | undefined {
-  if (!raw?.trim()) return undefined;
-  const parts = raw.split(',').map((v) => Number(v.trim()));
-  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
-    return undefined;
-  }
-  return [parts[0], parts[1], parts[2], parts[3]];
-}
-
-// Default QGIS bounds [west, south, east, north] for Bambil Collao
-export const CUSTOM_TILES_BOUNDS: [number, number, number, number] =
-  parseBounds(process.env.NEXT_PUBLIC_MAP_CUSTOM_TILES_BOUNDS) ?? [
-    -80.6691, -1.9654, -80.6471, -1.9459
-  ];
+export const PMTILES_MAP_PATH = '/maps/bambil.pmtiles';
+export const PMTILES_MIN_ZOOM = 12;
+export const PMTILES_MAX_ZOOM = 19;
+// Geographic bounds [west, south, east, north] for Bambil Collao PMTiles archive
+export const PMTILES_BOUNDS: [number, number, number, number] = [
+  -80.6691, -1.9654, -80.6471, -1.9459
+];
 
 export const DEFAULT_MAP_CENTER = {
   latitude: Number(process.env.NEXT_PUBLIC_MAP_DEFAULT_LAT) || -1.9556,
@@ -67,21 +49,24 @@ export const BASE_LAYER_IDS = {
 } as const;
 
 export function getDefaultBaseMapMode(): BaseMapMode {
-  if (HAS_CUSTOM_TILES) return 'custom-satellite';
-  if (HAS_MAPTILER_KEY) return 'streets';
-  return 'clear-satellite';
+  return 'custom-satellite';
 }
 
-function buildCustomTileSource(): StyleSpecification['sources'] {
-  if (!HAS_CUSTOM_TILES) return {};
+function getPMTilesTemplateUrl(): string {
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : '';
+  return `pmtiles://${origin}${PMTILES_MAP_PATH}/{z}/{x}/{y}`;
+}
+
+function buildPMTilesSource(): StyleSpecification['sources'] {
   return {
     'custom-bambil-satellite': {
       type: 'raster',
-      tiles: [CUSTOM_TILES_URL],
+      tiles: [getPMTilesTemplateUrl()],
       tileSize: 256,
-      minzoom: CUSTOM_TILES_MIN_ZOOM,
-      maxzoom: CUSTOM_TILES_MAX_ZOOM,
-      bounds: CUSTOM_TILES_BOUNDS,
+      minzoom: PMTILES_MIN_ZOOM,
+      maxzoom: PMTILES_MAX_ZOOM,
+      bounds: PMTILES_BOUNDS,
       attribution: 'Satélite HD Bambil Collao'
     }
   };
@@ -125,19 +110,16 @@ export function createBaseMapStyle(
             ? 'visible'
             : 'none'
       }
-    }
-  ];
-
-  if (HAS_CUSTOM_TILES) {
-    layers.push({
+    },
+    {
       id: BASE_LAYER_IDS.customSatellite,
       type: 'raster',
       source: 'custom-bambil-satellite',
       layout: {
         visibility: initialMode === 'custom-satellite' ? 'visible' : 'none'
       }
-    });
-  }
+    }
+  ];
 
   layers.push({
     id: BASE_LAYER_IDS.labels,
@@ -181,7 +163,7 @@ export function createBaseMapStyle(
         maxzoom: 19,
         attribution: '© OpenStreetMap contributors'
       },
-      ...buildCustomTileSource()
+      ...buildPMTilesSource()
     },
     layers
   };
@@ -189,7 +171,7 @@ export function createBaseMapStyle(
 
 /**
  * Loads MapTiler Streets v4 vector style (includes sharp house footprints and streets at any zoom)
- * and injects custom MinIO + Esri satellite raster overlays underneath vector symbol labels so
+ * and injects bundled PMTiles + Esri satellite raster overlays underneath vector symbol labels so
  * toggling base maps never resets TerraDraw or GeoJSON plot layers.
  */
 export async function loadMapTilerHybridStyle(
@@ -220,7 +202,7 @@ export async function loadMapTilerHybridStyle(
       maxzoom: 18,
       attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'
     },
-    ...buildCustomTileSource()
+    ...buildPMTilesSource()
   };
 
   const rasterLayers: LayerSpecification[] = [
@@ -242,19 +224,16 @@ export async function loadMapTilerHybridStyle(
             ? 'visible'
             : 'none'
       }
-    }
-  ];
-
-  if (HAS_CUSTOM_TILES) {
-    rasterLayers.push({
+    },
+    {
       id: BASE_LAYER_IDS.customSatellite,
       type: 'raster',
       source: 'custom-bambil-satellite',
       layout: {
         visibility: initialMode === 'custom-satellite' ? 'visible' : 'none'
       }
-    });
-  }
+    }
+  ];
 
   // Insert satellite overlays right before the first symbol (label) layer so street/place names stay legible on top
   const baseLayers = [...style.layers];

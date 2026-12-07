@@ -4,7 +4,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Polygon } from 'geojson';
+import maplibregl from 'maplibre-gl';
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
+import { Protocol as PMTilesProtocol } from 'pmtiles';
 import Map, {
   GeolocateControl,
   Layer,
@@ -23,9 +25,11 @@ import {
   Layers,
   Palette,
   PenTool,
+  Tag,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,7 +55,6 @@ import {
   createBaseMapStyle,
   DEFAULT_MAP_CENTER,
   getDefaultBaseMapMode,
-  HAS_CUSTOM_TILES,
   HAS_MAPTILER_KEY,
   loadMapTilerHybridStyle,
   MapColorTheme,
@@ -62,6 +65,19 @@ import {
   LiveGeometryMetrics,
   TerraDrawController
 } from './terra-draw-controller';
+
+let pmtilesProtocolRegistered = false;
+
+function ensurePMTilesProtocol(): void {
+  if (pmtilesProtocolRegistered || typeof window === 'undefined') {
+    return;
+  }
+  const protocol = new PMTilesProtocol();
+  maplibregl.addProtocol('pmtiles', protocol.tile);
+  pmtilesProtocolRegistered = true;
+}
+
+ensurePMTilesProtocol();
 
 export interface FocusPlotRequest {
   plot: LandPlot;
@@ -140,6 +156,7 @@ export function LandPlotsMap({
     getDefaultBaseMapMode()
   );
   const [colorTheme, setColorTheme] = useState<MapColorTheme>('status');
+  const [showAllLabels, setShowAllLabels] = useState(true);
   const [zoom, setZoom] = useState<number>(DEFAULT_MAP_CENTER.zoom);
   const [hoveredFeature, setHoveredFeature] =
     useState<LandPlotFeatureProperties | null>(null);
@@ -163,9 +180,7 @@ export function LandPlotsMap({
       .catch(() => {
         if (cancelled) return;
         setUsingMapTiler(false);
-        const fallbackMode: BaseMapMode = HAS_CUSTOM_TILES
-          ? 'custom-satellite'
-          : 'clear-satellite';
+        const fallbackMode: BaseMapMode = 'custom-satellite';
         setBaseMap(fallbackMode);
         setResolvedStyle(createBaseMapStyle(fallbackMode));
       });
@@ -356,10 +371,26 @@ export function LandPlotsMap({
     ? mapRef.current?.getMap() ?? null
     : null;
 
-  const showLabels = zoom >= 16.2 && displayGeoJson.features.length <= 250;
+  const labelFeatures = useMemo(() => {
+    if (showAllLabels) {
+      if (zoom < 16.2 || displayGeoJson.features.length > 250) return [];
+      return displayGeoJson.features;
+    }
+    return displayGeoJson.features.filter(
+      (f) =>
+        f.properties.plotId === hoveredFeature?.plotId ||
+        f.properties.plotId === selectedPlotId
+    );
+  }, [
+    showAllLabels,
+    zoom,
+    displayGeoJson.features,
+    hoveredFeature?.plotId,
+    selectedPlotId
+  ]);
 
   return (
-    <div className='relative h-[calc(100vh-19rem)] min-h-[520px] w-full overflow-hidden rounded-xl border bg-muted'>
+    <div className='relative h-[65dvh] min-h-[400px] w-full overflow-hidden rounded-xl border bg-muted sm:h-[calc(100dvh-19rem)] sm:min-h-[520px]'>
       {!resolvedStyle ? (
         <div className='flex h-full w-full items-center justify-center text-sm text-muted-foreground'>
           Cargando estilo vectorial del mapa...
@@ -430,30 +461,29 @@ export function LandPlotsMap({
           />
         </Source>
 
-        {showLabels &&
-          displayGeoJson.features.map((feature) => {
-            const { plotId, code, centroidLat, centroidLng } = feature.properties;
-            if (centroidLat === null || centroidLng === null) return null;
-            const isSelected = plotId === selectedPlotId;
-            return (
-              <Marker
-                key={plotId}
-                longitude={centroidLng}
-                latitude={centroidLat}
-                anchor='center'
+        {labelFeatures.map((feature) => {
+          const { plotId, code, centroidLat, centroidLng } = feature.properties;
+          if (centroidLat === null || centroidLng === null) return null;
+          const isSelected = plotId === selectedPlotId;
+          return (
+            <Marker
+              key={plotId}
+              longitude={centroidLng}
+              latitude={centroidLat}
+              anchor='center'
+            >
+              <div
+                className={`pointer-events-none select-none rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-tight shadow-sm transition-transform ${
+                  isSelected
+                    ? 'scale-105 bg-primary text-primary-foreground ring-2 ring-white'
+                    : 'bg-black/65 text-white backdrop-blur-[2px]'
+                }`}
               >
-                <div
-                  className={`pointer-events-none select-none rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-tight shadow-sm transition-transform ${
-                    isSelected
-                      ? 'scale-105 bg-primary text-primary-foreground ring-2 ring-white'
-                      : 'bg-black/65 text-white backdrop-blur-[2px]'
-                  }`}
-                >
-                  {code}
-                </div>
-              </Marker>
-            );
-          })}
+                {code}
+              </div>
+            </Marker>
+          );
+        })}
 
         <NavigationControl position='bottom-right' showCompass={false} />
         <GeolocateControl
@@ -474,192 +504,221 @@ export function LandPlotsMap({
         onPolygonFinished={onPolygonFinished}
       />
 
-      {/* Top-left controls: Base map & Color theme */}
-      <div className='absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='secondary'
-              size='sm'
-              className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-            >
-              <Layers className='h-3.5 w-3.5' />
-              <span>
-                {baseMap === 'custom-satellite'
-                  ? 'Satélite HD'
-                  : baseMap === 'streets'
-                    ? usingMapTiler
-                      ? 'Calles + Casas'
-                      : 'Calles'
-                    : baseMap === 'clear-satellite'
-                      ? 'Sin nubes'
-                      : baseMap === 'hybrid'
-                        ? 'Híbrido reciente'
-                        : 'Satélite reciente'}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='start'>
-            <DropdownMenuLabel>Mapa base</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={baseMap}
-              onValueChange={(v) => setBaseMap(v as BaseMapMode)}
-            >
-              {HAS_CUSTOM_TILES && (
-                <DropdownMenuRadioItem value='custom-satellite'>
-                  Satélite HD (Bambil Collao)
-                </DropdownMenuRadioItem>
-              )}
-              <DropdownMenuRadioItem value='streets'>
-                {usingMapTiler
-                  ? 'Calles + Casas (MapTiler HD)'
-                  : 'Calles (OpenStreetMap)'}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='clear-satellite'>
-                Satélite sin nubes (Esri Wayback)
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='hybrid'>
-                Híbrido reciente (Esri + referencias)
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='satellite'>
-                Satélite reciente (Esri)
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='secondary'
-              size='sm'
-              className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-            >
-              <Palette className='h-3.5 w-3.5' />
-              <span>
-                Color:{' '}
-                {colorTheme === 'status'
-                  ? 'Estado'
-                  : colorTheme === 'neighborhood'
-                    ? 'Barrio'
-                    : 'Cuotas'}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='start'>
-            <DropdownMenuLabel>Colorear terrenos por</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={colorTheme}
-              onValueChange={(v) => setColorTheme(v as MapColorTheme)}
-            >
-              <DropdownMenuRadioItem value='status'>
-                Estado del terreno
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='neighborhood'>
-                Barrio / Sector
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='payment'>
-                Estado de cuotas del comunero
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <Button
-          variant='secondary'
-          size='sm'
-          onClick={handleResetCenter}
-          className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-          title='Centrar mapa en los terrenos'
-        >
-          <Compass className='h-3.5 w-3.5' />
-          <span className='hidden sm:inline'>Centrar</span>
-        </Button>
-      </div>
-
-      {/* Top-right controls: Draw actions or live editing bar */}
-      <div className='absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-2'>
-        {drawMode === 'idle' ? (
-          <>
-            {canExport && (
+      {/* Responsive top overlay bar (prevents left/right overlap on mobile) */}
+      <div className='pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2'>
+        {/* Left controls: Base map, Color theme, Labels switch, Center */}
+        <div className='pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2'>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={onExportGeoJson}
-                className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
+                className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
               >
-                <Download className='h-3.5 w-3.5' />
-                <span className='hidden sm:inline'>GeoJSON</span>
-              </Button>
-            )}
-            {canCreate && (
-              <Button size='sm' onClick={onStartDrawNew} className='h-8 gap-1.5 shadow-md'>
-                <PenTool className='h-3.5 w-3.5' />
-                <span>Dibujar terreno</span>
-              </Button>
-            )}
-          </>
-        ) : (
-          <div className='flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-lg backdrop-blur'>
-            <div className='flex flex-col text-xs'>
-              <span className='font-semibold'>
-                {drawMode === 'create'
-                  ? 'Trazando nuevo terreno'
-                  : 'Editando polígono'}
-              </span>
-              {draftMetrics ? (
-                <span className='text-muted-foreground'>
-                  {draftMetrics.areaM2.toLocaleString('es-EC')} m² ·{' '}
-                  {draftMetrics.perimeterM.toLocaleString('es-EC')} m
+                <Layers className='h-3.5 w-3.5 shrink-0' />
+                <span className='max-w-[92px] truncate sm:max-w-none'>
+                  {baseMap === 'custom-satellite'
+                    ? 'Satélite HD'
+                    : baseMap === 'streets'
+                      ? usingMapTiler
+                        ? 'Calles + Casas'
+                        : 'Calles'
+                      : baseMap === 'clear-satellite'
+                        ? 'Sin nubes'
+                        : baseMap === 'hybrid'
+                          ? 'Híbrido'
+                          : 'Satélite'}
                 </span>
-              ) : (
-                <span className='text-muted-foreground'>
-                  Haz clic en cada esquina y cierra en el punto inicial
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start'>
+              <DropdownMenuLabel>Mapa base</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={baseMap}
+                onValueChange={(v) => setBaseMap(v as BaseMapMode)}
+              >
+                <DropdownMenuRadioItem value='custom-satellite'>
+                  Satélite HD (Bambil Collao)
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='streets'>
+                  {usingMapTiler
+                    ? 'Calles + Casas (MapTiler HD)'
+                    : 'Calles (OpenStreetMap)'}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='clear-satellite'>
+                  Satélite sin nubes (Esri Wayback)
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='hybrid'>
+                  Híbrido reciente (Esri + referencias)
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='satellite'>
+                  Satélite reciente (Esri)
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='secondary'
+                size='sm'
+                className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+              >
+                <Palette className='h-3.5 w-3.5 shrink-0' />
+                <span className='hidden sm:inline'>Color:</span>
+                <span>
+                  {colorTheme === 'status'
+                    ? 'Estado'
+                    : colorTheme === 'neighborhood'
+                      ? 'Barrio'
+                      : 'Cuotas'}
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start'>
+              <DropdownMenuLabel>Colorear terrenos por</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={colorTheme}
+                onValueChange={(v) => setColorTheme(v as MapColorTheme)}
+              >
+                <DropdownMenuRadioItem value='status'>
+                  Estado del terreno
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='neighborhood'>
+                  Barrio / Sector
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='payment'>
+                  Estado de cuotas del comunero
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <label
+            htmlFor='maplibre-labels-switch'
+            className='inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-md bg-background/90 px-2 text-xs font-medium shadow-md backdrop-blur'
+            title={
+              showAllLabels
+                ? 'Etiquetas visibles: desactiva para verlas solo al pasar el cursor'
+                : 'Solo al pasar el cursor o seleccionar'
+            }
+          >
+            <Tag className='h-3.5 w-3.5 text-muted-foreground' />
+            <span className='hidden md:inline'>
+              {showAllLabels ? 'Etiquetas' : 'Solo hover'}
+            </span>
+            <Switch
+              id='maplibre-labels-switch'
+              checked={showAllLabels}
+              onCheckedChange={setShowAllLabels}
+              aria-label='Mostrar todas las etiquetas en el mapa'
+              className='scale-75'
+            />
+          </label>
+
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={handleResetCenter}
+            className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+            title='Centrar mapa en los terrenos'
+          >
+            <Compass className='h-3.5 w-3.5' />
+            <span className='hidden lg:inline'>Centrar</span>
+          </Button>
+        </div>
+
+        {/* Right controls: Draw actions or live editing bar */}
+        <div className='pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2'>
+          {drawMode === 'idle' ? (
+            <>
+              {canExport && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={onExportGeoJson}
+                  className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+                  title='Exportar GeoJSON'
+                >
+                  <Download className='h-3.5 w-3.5' />
+                  <span className='hidden sm:inline'>GeoJSON</span>
+                </Button>
+              )}
+              {canCreate && (
+                <Button
+                  size='sm'
+                  onClick={onStartDrawNew}
+                  className='h-8 gap-1.5 px-2.5 text-xs shadow-md active:scale-[0.98]'
+                >
+                  <PenTool className='h-3.5 w-3.5' />
+                  <span className='sm:hidden'>Dibujar</span>
+                  <span className='hidden sm:inline'>Dibujar terreno</span>
+                </Button>
+              )}
+            </>
+          ) : (
+            <div className='flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-lg backdrop-blur sm:px-3'>
+              <div className='flex flex-col text-xs'>
+                <span className='font-semibold'>
+                  {drawMode === 'create'
+                    ? 'Trazando nuevo terreno'
+                    : 'Editando polígono'}
+                </span>
+                {draftMetrics ? (
+                  <span className='text-muted-foreground'>
+                    {draftMetrics.areaM2.toLocaleString('es-EC')} m² ·{' '}
+                    {draftMetrics.perimeterM.toLocaleString('es-EC')} m
+                  </span>
+                ) : (
+                  <span className='text-muted-foreground'>
+                    Toca cada esquina y cierra en el punto inicial
+                  </span>
+                )}
+              </div>
+
+              {draftMetrics?.hasSelfIntersection && (
+                <span className='inline-flex items-center gap-1 rounded bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive'>
+                  <AlertTriangle className='h-3 w-3' />
+                  Bordes cruzados
                 </span>
               )}
-            </div>
 
-            {draftMetrics?.hasSelfIntersection && (
-              <span className='inline-flex items-center gap-1 rounded bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive'>
-                <AlertTriangle className='h-3 w-3' />
-                Bordes cruzados
-              </span>
-            )}
+              {drawMode === 'edit' && (
+                <Button
+                  size='sm'
+                  className='h-7 gap-1 text-xs'
+                  disabled={
+                    !hasDraftGeometry ||
+                    Boolean(draftMetrics?.hasSelfIntersection) ||
+                    isSavingGeometry
+                  }
+                  onClick={onConfirmDraw}
+                >
+                  <Check className='h-3.5 w-3.5' />
+                  {isSavingGeometry ? 'Guardando...' : 'Guardar'}
+                </Button>
+              )}
 
-            {drawMode === 'edit' && (
               <Button
                 size='sm'
-                className='h-7 gap-1'
-                disabled={
-                  !hasDraftGeometry ||
-                  Boolean(draftMetrics?.hasSelfIntersection) ||
-                  isSavingGeometry
-                }
-                onClick={onConfirmDraw}
+                variant='ghost'
+                className='h-7 gap-1 text-xs'
+                onClick={onCancelDraw}
               >
-                <Check className='h-3.5 w-3.5' />
-                {isSavingGeometry ? 'Guardando...' : 'Guardar polígono'}
+                <X className='h-3.5 w-3.5' />
+                Cancelar
               </Button>
-            )}
-
-            <Button
-              size='sm'
-              variant='ghost'
-              className='h-7 gap-1'
-              onClick={onCancelDraw}
-            >
-              <X className='h-3.5 w-3.5' />
-              Cancelar
-            </Button>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Hover info card */}
+      {/* Hover info card (desktop/mouse pointers only so it never sticks on touch) */}
       {hoveredFeature && drawMode === 'idle' && (
-        <div className='pointer-events-none absolute left-3 top-14 z-10 max-w-xs rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg backdrop-blur'>
+        <div className='pointer-events-none absolute left-3 top-14 z-10 hidden max-w-xs rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg backdrop-blur [@media(hover:hover)_and_(pointer:fine)]:block'>
           <div className='flex items-center justify-between gap-3'>
             <span className='font-bold'>{hoveredFeature.code}</span>
             <span
@@ -702,8 +761,8 @@ export function LandPlotsMap({
         </div>
       )}
 
-      {/* Compact legend */}
-      <div className='absolute bottom-10 left-3 z-10 hidden rounded-lg border bg-background/90 px-2.5 py-1.5 text-[11px] shadow-md backdrop-blur sm:block'>
+      {/* Compact legend (scrollable on small phones) */}
+      <div className='absolute bottom-9 left-2 z-10 max-w-[calc(100%-4.5rem)] overflow-x-auto rounded-lg border bg-background/90 px-2.5 py-1 text-[11px] shadow-md backdrop-blur sm:bottom-10 sm:left-3 sm:max-w-none sm:py-1.5'>
         {colorTheme === 'status' && (
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             {(Object.keys(LAND_PLOT_STATUS_META) as LandPlotStatus[]).map(

@@ -11,10 +11,12 @@ import {
   LocateFixed,
   Palette,
   PenTool,
+  Tag,
   X
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +63,7 @@ function getFeatureColor(
 interface GoogleMapInnerProps extends LandPlotsMapProps {
   googleMapType: GoogleBaseMapType;
   colorTheme: MapColorTheme;
+  showAllLabels: boolean;
   hoveredFeature: LandPlotFeatureProperties | null;
   onHoverFeature: (feature: LandPlotFeatureProperties | null) => void;
   resetSignal: number;
@@ -80,6 +83,7 @@ function GoogleMapInner({
   onPolygonFinished,
   googleMapType,
   colorTheme,
+  showAllLabels,
   hoveredFeature,
   onHoverFeature,
   resetSignal,
@@ -213,11 +217,22 @@ function GoogleMapInner({
     labelMarkersRef.current = [];
 
     if (!map || typeof google === 'undefined' || !google.maps) return;
-    if (zoom < 16 || visibleFeatures.length > 250) return;
+
+    const featuresForLabels = showAllLabels
+      ? zoom >= 16 && visibleFeatures.length <= 250
+        ? visibleFeatures
+        : []
+      : visibleFeatures.filter(
+          (f) =>
+            f.properties.plotId === hoveredFeature?.plotId ||
+            f.properties.plotId === selectedPlotId
+        );
+
+    if (featuresForLabels.length === 0) return;
 
     const markers: google.maps.Marker[] = [];
 
-    for (const feature of visibleFeatures) {
+    for (const feature of featuresForLabels) {
       const { plotId, code, centroidLat, centroidLng } = feature.properties;
       if (centroidLat === null || centroidLng === null) continue;
       const isSelected = plotId === selectedPlotId;
@@ -248,7 +263,14 @@ function GoogleMapInner({
     return () => {
       markers.forEach((m) => m.setMap(null));
     };
-  }, [map, visibleFeatures, zoom, selectedPlotId]);
+  }, [
+    map,
+    visibleFeatures,
+    zoom,
+    selectedPlotId,
+    showAllLabels,
+    hoveredFeature?.plotId
+  ]);
 
   // Fit bounds / pan to focused plot after ensuring container is visible
   useEffect(() => {
@@ -364,6 +386,7 @@ export function GoogleLandPlotsMap(props: LandPlotsMapProps) {
   const [googleMapType, setGoogleMapType] =
     useState<GoogleBaseMapType>('hybrid');
   const [colorTheme, setColorTheme] = useState<MapColorTheme>('status');
+  const [showAllLabels, setShowAllLabels] = useState(true);
   const [hoveredFeature, setHoveredFeature] =
     useState<LandPlotFeatureProperties | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
@@ -381,7 +404,7 @@ export function GoogleLandPlotsMap(props: LandPlotsMapProps) {
   );
 
   return (
-    <div className='relative h-[calc(100vh-19rem)] min-h-[520px] w-full overflow-hidden rounded-xl border bg-muted'>
+    <div className='relative h-[65dvh] min-h-[400px] w-full overflow-hidden rounded-xl border bg-muted sm:h-[calc(100dvh-19rem)] sm:min-h-[520px]'>
       <APIProvider apiKey={apiKey}>
         <GoogleMap
           defaultCenter={{
@@ -406,6 +429,7 @@ export function GoogleLandPlotsMap(props: LandPlotsMapProps) {
             {...props}
             googleMapType={googleMapType}
             colorTheme={colorTheme}
+            showAllLabels={showAllLabels}
             hoveredFeature={hoveredFeature}
             onHoverFeature={handleHoverFeature}
             resetSignal={resetSignal}
@@ -414,190 +438,214 @@ export function GoogleLandPlotsMap(props: LandPlotsMapProps) {
         </GoogleMap>
       </APIProvider>
 
-      {/* Top-left controls */}
-      <div className='absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='secondary'
-              size='sm'
-              className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-            >
-              <Layers className='h-3.5 w-3.5' />
-              <span>
-                {googleMapType === 'hybrid'
-                  ? 'Híbrido (Google)'
-                  : googleMapType === 'satellite'
-                    ? 'Satélite (Google)'
-                    : 'Mapa (Google)'}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='start'>
-            <DropdownMenuLabel>Mapa base (Google HD)</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={googleMapType}
-              onValueChange={(v) => setGoogleMapType(v as GoogleBaseMapType)}
-            >
-              <DropdownMenuRadioItem value='hybrid'>
-                Híbrido (Satélite + referencias)
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='satellite'>
-                Satélite puro
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='roadmap'>
-                Calles / Mapa
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='secondary'
-              size='sm'
-              className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-            >
-              <Palette className='h-3.5 w-3.5' />
-              <span>
-                Color:{' '}
-                {colorTheme === 'status'
-                  ? 'Estado'
-                  : colorTheme === 'neighborhood'
-                    ? 'Barrio'
-                    : 'Cuotas'}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='start'>
-            <DropdownMenuLabel>Colorear terrenos por</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={colorTheme}
-              onValueChange={(v) => setColorTheme(v as MapColorTheme)}
-            >
-              <DropdownMenuRadioItem value='status'>
-                Estado del terreno
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='neighborhood'>
-                Barrio / Sector
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value='payment'>
-                Estado de cuotas del comunero
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <Button
-          variant='secondary'
-          size='sm'
-          onClick={() => setResetSignal((n) => n + 1)}
-          className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-          title='Centrar mapa en los terrenos'
-        >
-          <Compass className='h-3.5 w-3.5' />
-          <span className='hidden sm:inline'>Centrar</span>
-        </Button>
-
-        <Button
-          variant='secondary'
-          size='sm'
-          onClick={() => setGeolocateSignal((n) => n + 1)}
-          className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
-          title='Ir a mi ubicación actual (GPS)'
-        >
-          <LocateFixed className='h-3.5 w-3.5' />
-        </Button>
-      </div>
-
-      {/* Top-right controls */}
-      <div className='absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-2'>
-        {props.drawMode === 'idle' ? (
-          <>
-            {props.canExport && (
+      {/* Responsive top overlay bar */}
+      <div className='pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3 sm:gap-2'>
+        <div className='pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2'>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={props.onExportGeoJson}
-                className='h-8 gap-1.5 bg-background/90 shadow-md backdrop-blur'
+                className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
               >
-                <Download className='h-3.5 w-3.5' />
-                <span className='hidden sm:inline'>GeoJSON</span>
-              </Button>
-            )}
-            {props.canCreate && (
-              <Button
-                size='sm'
-                onClick={props.onStartDrawNew}
-                className='h-8 gap-1.5 shadow-md'
-              >
-                <PenTool className='h-3.5 w-3.5' />
-                <span>Dibujar terreno</span>
-              </Button>
-            )}
-          </>
-        ) : (
-          <div className='flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-3 py-1.5 shadow-lg backdrop-blur'>
-            <div className='flex flex-col text-xs'>
-              <span className='font-semibold'>
-                {props.drawMode === 'create'
-                  ? 'Trazando nuevo terreno'
-                  : 'Editando polígono'}
-              </span>
-              {props.draftMetrics ? (
-                <span className='text-muted-foreground'>
-                  {props.draftMetrics.areaM2.toLocaleString('es-EC')} m² ·{' '}
-                  {props.draftMetrics.perimeterM.toLocaleString('es-EC')} m
+                <Layers className='h-3.5 w-3.5 shrink-0' />
+                <span>
+                  {googleMapType === 'hybrid'
+                    ? 'Híbrido'
+                    : googleMapType === 'satellite'
+                      ? 'Satélite'
+                      : 'Mapa'}
                 </span>
-              ) : (
-                <span className='text-muted-foreground'>
-                  Haz clic en cada esquina y cierra en el punto inicial
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start'>
+              <DropdownMenuLabel>Mapa base (Google HD)</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={googleMapType}
+                onValueChange={(v) => setGoogleMapType(v as GoogleBaseMapType)}
+              >
+                <DropdownMenuRadioItem value='hybrid'>
+                  Híbrido (Satélite + referencias)
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='satellite'>
+                  Satélite puro
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='roadmap'>
+                  Calles / Mapa
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='secondary'
+                size='sm'
+                className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+              >
+                <Palette className='h-3.5 w-3.5 shrink-0' />
+                <span className='hidden sm:inline'>Color:</span>
+                <span>
+                  {colorTheme === 'status'
+                    ? 'Estado'
+                    : colorTheme === 'neighborhood'
+                      ? 'Barrio'
+                      : 'Cuotas'}
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start'>
+              <DropdownMenuLabel>Colorear terrenos por</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={colorTheme}
+                onValueChange={(v) => setColorTheme(v as MapColorTheme)}
+              >
+                <DropdownMenuRadioItem value='status'>
+                  Estado del terreno
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='neighborhood'>
+                  Barrio / Sector
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value='payment'>
+                  Estado de cuotas del comunero
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <label
+            htmlFor='google-labels-switch'
+            className='inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-md bg-background/90 px-2 text-xs font-medium shadow-md backdrop-blur'
+            title={
+              showAllLabels
+                ? 'Etiquetas visibles: desactiva para verlas solo al pasar el cursor'
+                : 'Solo al pasar el cursor o seleccionar'
+            }
+          >
+            <Tag className='h-3.5 w-3.5 text-muted-foreground' />
+            <span className='hidden md:inline'>
+              {showAllLabels ? 'Etiquetas' : 'Solo hover'}
+            </span>
+            <Switch
+              id='google-labels-switch'
+              checked={showAllLabels}
+              onCheckedChange={setShowAllLabels}
+              aria-label='Mostrar todas las etiquetas en el mapa'
+              className='scale-75'
+            />
+          </label>
+
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={() => setResetSignal((n) => n + 1)}
+            className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+            title='Centrar mapa en los terrenos'
+          >
+            <Compass className='h-3.5 w-3.5' />
+            <span className='hidden lg:inline'>Centrar</span>
+          </Button>
+
+          <Button
+            variant='secondary'
+            size='sm'
+            onClick={() => setGeolocateSignal((n) => n + 1)}
+            className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+            title='Ir a mi ubicación actual (GPS)'
+          >
+            <LocateFixed className='h-3.5 w-3.5' />
+          </Button>
+        </div>
+
+        <div className='pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2'>
+          {props.drawMode === 'idle' ? (
+            <>
+              {props.canExport && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={props.onExportGeoJson}
+                  className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+                >
+                  <Download className='h-3.5 w-3.5' />
+                  <span className='hidden sm:inline'>GeoJSON</span>
+                </Button>
+              )}
+              {props.canCreate && (
+                <Button
+                  size='sm'
+                  onClick={props.onStartDrawNew}
+                  className='h-8 gap-1.5 px-2.5 text-xs shadow-md active:scale-[0.98]'
+                >
+                  <PenTool className='h-3.5 w-3.5' />
+                  <span className='sm:hidden'>Dibujar</span>
+                  <span className='hidden sm:inline'>Dibujar terreno</span>
+                </Button>
+              )}
+            </>
+          ) : (
+            <div className='flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-lg backdrop-blur sm:px-3'>
+              <div className='flex flex-col text-xs'>
+                <span className='font-semibold'>
+                  {props.drawMode === 'create'
+                    ? 'Trazando nuevo terreno'
+                    : 'Editando polígono'}
+                </span>
+                {props.draftMetrics ? (
+                  <span className='text-muted-foreground'>
+                    {props.draftMetrics.areaM2.toLocaleString('es-EC')} m² ·{' '}
+                    {props.draftMetrics.perimeterM.toLocaleString('es-EC')} m
+                  </span>
+                ) : (
+                  <span className='text-muted-foreground'>
+                    Toca cada esquina y cierra en el punto inicial
+                  </span>
+                )}
+              </div>
+
+              {props.draftMetrics?.hasSelfIntersection && (
+                <span className='inline-flex items-center gap-1 rounded bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive'>
+                  <AlertTriangle className='h-3 w-3' />
+                  Bordes cruzados
                 </span>
               )}
-            </div>
 
-            {props.draftMetrics?.hasSelfIntersection && (
-              <span className='inline-flex items-center gap-1 rounded bg-destructive/15 px-2 py-0.5 text-xs font-medium text-destructive'>
-                <AlertTriangle className='h-3 w-3' />
-                Bordes cruzados
-              </span>
-            )}
+              {props.drawMode === 'edit' && (
+                <Button
+                  size='sm'
+                  className='h-7 gap-1 text-xs'
+                  disabled={
+                    !props.hasDraftGeometry ||
+                    Boolean(props.draftMetrics?.hasSelfIntersection) ||
+                    props.isSavingGeometry
+                  }
+                  onClick={props.onConfirmDraw}
+                >
+                  <Check className='h-3.5 w-3.5' />
+                  {props.isSavingGeometry ? 'Guardando...' : 'Guardar'}
+                </Button>
+              )}
 
-            {props.drawMode === 'edit' && (
               <Button
                 size='sm'
-                className='h-7 gap-1'
-                disabled={
-                  !props.hasDraftGeometry ||
-                  Boolean(props.draftMetrics?.hasSelfIntersection) ||
-                  props.isSavingGeometry
-                }
-                onClick={props.onConfirmDraw}
+                variant='ghost'
+                className='h-7 gap-1 text-xs'
+                onClick={props.onCancelDraw}
               >
-                <Check className='h-3.5 w-3.5' />
-                {props.isSavingGeometry ? 'Guardando...' : 'Guardar polígono'}
+                <X className='h-3.5 w-3.5' />
+                Cancelar
               </Button>
-            )}
-
-            <Button
-              size='sm'
-              variant='ghost'
-              className='h-7 gap-1'
-              onClick={props.onCancelDraw}
-            >
-              <X className='h-3.5 w-3.5' />
-              Cancelar
-            </Button>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Hover card */}
+      {/* Hover card (desktop/mouse pointers only) */}
       {hoveredFeature && props.drawMode === 'idle' && (
-        <div className='pointer-events-none absolute left-3 top-14 z-10 max-w-xs rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg backdrop-blur'>
+        <div className='pointer-events-none absolute left-3 top-14 z-10 hidden max-w-xs rounded-lg border bg-background/95 p-2.5 text-xs shadow-lg backdrop-blur [@media(hover:hover)_and_(pointer:fine)]:block'>
           <div className='flex items-center justify-between gap-3'>
             <span className='font-bold'>{hoveredFeature.code}</span>
             <span
@@ -640,8 +688,8 @@ export function GoogleLandPlotsMap(props: LandPlotsMapProps) {
         </div>
       )}
 
-      {/* Legend */}
-      <div className='absolute bottom-8 left-3 z-10 hidden rounded-lg border bg-background/90 px-2.5 py-1.5 text-[11px] shadow-md backdrop-blur sm:block'>
+      {/* Legend (scrollable on mobile) */}
+      <div className='absolute bottom-8 left-2 z-10 max-w-[calc(100%-4.5rem)] overflow-x-auto rounded-lg border bg-background/90 px-2.5 py-1 text-[11px] shadow-md backdrop-blur sm:left-3 sm:max-w-none sm:py-1.5'>
         {colorTheme === 'status' && (
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             {(Object.keys(LAND_PLOT_STATUS_META) as LandPlotStatus[]).map(

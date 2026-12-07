@@ -15,7 +15,7 @@ const TextColorButton: React.FC = () => {
     editor,
     selector: (ctx) => ({
       color: ctx.editor.getAttributes('textStyle').color || 'DEFAULT',
-      disabled: !ctx.editor.can().setColor('')
+      disabled: !ctx.editor.can().setColor('#000000')
     })
   });
 

@@ -47,8 +47,15 @@ Spanish version: [README.es.md](README.es.md)
 
 ### Private dashboard (RBAC)
 
-- People registry (persons) and community members management
+- People registry (persons) and community members management (including assigned land plots tab)
+- Interactive cadastral land plots map (`/dashboard/land-plots`):
+  - Draw and edit plot polygons directly on satellite/vector maps with live area (m²) and perimeter (m) measurements, vertex snapping, and self-intersection validation
+  - Flexible map provider & layers via environment variables: free **MapLibre GL** (bundled HD satellite PMTiles in `public/maps/bambil.pmtiles`, MapTiler Streets v4 vector with house footprints, cloud-free Esri Wayback, OpenStreetMap) or optional **Google Maps HD**
+  - Dynamic thematic coloring by plot status, neighborhood, or member annual fee payment status
+  - Automatic standardized plot code (`{BARRIO}-{USO}-{ESTADO}-{001}`) and suggested name generation
+  - Filters, KPI cards, persistent map/list views, detail drawer, and GeoJSON export
 - Annual fees tracking and member payments
+- Solidarity collections and community funds management (Kardex)
 - Requirements and document types catalog management
 - Neighborhoods catalog management
 - News backoffice (create, edit, preview, publish) with rich text editor
@@ -58,8 +65,9 @@ Spanish version: [README.es.md](README.es.md)
 
 ## Tech Stack
 
-- Next.js (App Router) + React + TypeScript
-- Tailwind CSS + shadcn/ui (Radix UI)
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS v4 + shadcn/ui (Radix UI)
+- Mapping & GIS: MapLibre GL JS (`react-map-gl`), PMTiles (`pmtiles`), Terra Draw, Turf.js, optional `@vis.gl/react-google-maps`
 - Auth.js (NextAuth v5 beta)
 - TanStack Query + TanStack Table
 - React Hook Form + Zod
@@ -73,7 +81,7 @@ src/
   app/
     (page)/                 # Public site (home, notices, about, contact)
     auth/                   # Auth pages (login, reset password, etc.)
-    dashboard/              # Private admin dashboard
+    dashboard/              # Private admin dashboard (members, land-plots, collections, funds, cash, etc.)
     api/                    # Next.js API routes (e.g. images proxy)
   components/               # Shared and page/dashboard UI components
   features/                 # Feature modules (overview, profile, products, kanban, etc.)
@@ -124,6 +132,13 @@ Common variables:
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit endpoint (optional) |
 | `IMAGEKIT_PUBLIC_KEY` | ImageKit public key (optional) |
 | `IMAGEKIT_PRIVATE_KEY` | ImageKit private key (optional) |
+| `NEXT_PUBLIC_MAP_PROVIDER` | Map engine: `maplibre` (free/default, serves bundled `/maps/bambil.pmtiles`) or `google` (requires Google Maps API key) |
+| `NEXT_PUBLIC_MAPTILER_API_KEY` | Optional free MapTiler key to enable Streets v4 vector view with building footprints |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional Google Maps JS API key (only used when `NEXT_PUBLIC_MAP_PROVIDER=google`) |
+| `NEXT_PUBLIC_MAP_DEFAULT_LAT` | Initial map center latitude |
+| `NEXT_PUBLIC_MAP_DEFAULT_LNG` | Initial map center longitude |
+| `NEXT_PUBLIC_MAP_DEFAULT_ZOOM` | Initial map zoom level |
+| `NEXT_PUBLIC_MAP_SATELLITE_TILES_URL` | Optional override for fallback satellite raster tiles |
 
 ### Run
 

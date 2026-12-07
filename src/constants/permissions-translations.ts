@@ -11,6 +11,7 @@ export const MODULES_TRANSLATIONS: Record<string, string> = {
   'cash-management': 'Caja',
   collections: 'Colectas Solidarias',
   funds: 'Fondos Comunitarios',
+  'land-plots': 'Terrenos / Mapa Catastral',
   reports: 'Reportes',
   document_types: 'Tipos de documentos'
 };
@@ -75,5 +76,11 @@ export const ACTIONS_TRANSLATIONS: Record<string, string> = {
   create_fund: 'Crear fondo',
   read_fund: 'Ver fondos',
   update_fund: 'Actualizar fondo',
-  create_fund_movement: 'Registrar movimiento en fondo'
+  create_fund_movement: 'Registrar movimiento en fondo',
+  // Land Plots translations
+  read_land_plot: 'Ver terrenos y mapa',
+  create_land_plot: 'Crear y dibujar terrenos',
+  update_land_plot: 'Editar terrenos y polígonos',
+  delete_land_plot: 'Eliminar terrenos',
+  export_land_plots: 'Exportar GeoJSON de terrenos'
 };

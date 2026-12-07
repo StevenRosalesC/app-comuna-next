@@ -30,6 +30,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Terrenos',
+    url: '/dashboard/land-plots',
+    icon: 'map',
+    isActive: false,
+    shortcut: ['t', 't'],
+    items: []
+  },
+  {
     title: 'Personas',
     url: '/dashboard/persons',
     icon: 'contact',

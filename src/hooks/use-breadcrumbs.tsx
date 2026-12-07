@@ -18,6 +18,7 @@ const segmentTranslations: Record<string, string> = {
   'cash-management': 'Gestión de Caja',
   collections: 'Colectas Solidarias',
   funds: 'Fondos Comunitarios',
+  'land-plots': 'Terrenos',
   history: 'Historial',
   members: 'Comuneros',
   persons: 'Personas',
@@ -110,6 +111,10 @@ const routeMapping: Record<string, BreadcrumbItem[]> = {
   '/dashboard/funds': [
     { title: 'Panel', link: '/dashboard' },
     { title: 'Fondos Comunitarios', link: '/dashboard/funds' }
+  ],
+  '/dashboard/land-plots': [
+    { title: 'Panel', link: '/dashboard' },
+    { title: 'Terrenos', link: '/dashboard/land-plots' }
   ],
   '/dashboard/members': [
     { title: 'Panel', link: '/dashboard' },

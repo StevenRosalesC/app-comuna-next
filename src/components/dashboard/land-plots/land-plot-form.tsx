@@ -516,6 +516,7 @@ export function LandPlotForm({
                 <FormControl>
                   <Input
                     type='number'
+                    inputMode='decimal'
                     step='0.01'
                     min='0'
                     placeholder='Ej: 450'
@@ -563,6 +564,8 @@ export function LandPlotForm({
                 </div>
                 <FormControl>
                   <Input
+                    autoCapitalize='characters'
+                    autoCorrect='off'
                     placeholder={effectiveSuggestedCode}
                     {...field}
                     value={field.value ?? ''}
@@ -663,14 +666,17 @@ export function LandPlotForm({
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className='w-[360px] p-0' align='start'>
+                    <PopoverContent
+                      className='w-[min(360px,calc(100vw-2rem))] p-0'
+                      align='start'
+                    >
                       <Command shouldFilter={false}>
                         <CommandInput
                           placeholder='Buscar por nombre o cédula...'
                           value={memberSearch}
                           onValueChange={setMemberSearch}
                         />
-                        <CommandList>
+                        <CommandList className='max-h-56 overscroll-contain'>
                           {loadingMembers ? (
                             <div className='flex items-center justify-center py-6 text-xs text-muted-foreground'>
                               <Loader2 className='mr-2 h-4 w-4 animate-spin' />
@@ -849,10 +855,19 @@ export function LandPlotForm({
         />
 
         <div className='flex items-center justify-end gap-2 pt-2'>
-          <Button type='button' variant='outline' onClick={onCancel}>
+          <Button
+            type='button'
+            variant='outline'
+            className='h-10 flex-1 sm:h-9 sm:flex-none'
+            onClick={onCancel}
+          >
             Cancelar
           </Button>
-          <Button type='submit' disabled={isSubmitting}>
+          <Button
+            type='submit'
+            className='h-10 flex-1 sm:h-9 sm:flex-none'
+            disabled={isSubmitting}
+          >
             {isSubmitting && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             {mode === 'create' ? 'Guardar terreno' : 'Actualizar ficha'}
           </Button>

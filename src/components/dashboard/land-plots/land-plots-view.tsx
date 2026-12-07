@@ -355,14 +355,14 @@ export function LandPlotsView() {
             title='Terrenos y Mapa Catastral'
             description='Visualiza, dibuja y administra los lotes de la comuna sobre vista satelital.'
           />
-          <div className='flex flex-wrap items-center gap-2'>
+          <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center'>
             {canCreate && (
               <>
                 <Button
                   variant='outline'
                   size='sm'
                   onClick={handleStartCreateWithoutPolygon}
-                  className='gap-1.5'
+                  className='h-9 justify-center gap-1.5 sm:h-8'
                 >
                   <Plus className='h-4 w-4' />
                   Nueva ficha
@@ -370,7 +370,7 @@ export function LandPlotsView() {
                 <Button
                   size='sm'
                   onClick={handleStartDrawNew}
-                  className='gap-1.5'
+                  className='h-9 justify-center gap-1.5 sm:h-8'
                 >
                   <PenTool className='h-4 w-4' />
                   Dibujar en mapa
@@ -381,19 +381,19 @@ export function LandPlotsView() {
         </div>
 
         {/* KPI Cards */}
-        <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
+        <div className='grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4'>
           <Card>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1.5'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 p-3.5 pb-1 sm:p-6 sm:pb-1.5'>
               <CardTitle className='text-xs font-medium text-muted-foreground'>
                 Total terrenos
               </CardTitle>
-              <LandPlotIcon className='h-4 w-4 text-muted-foreground' />
+              <LandPlotIcon className='h-4 w-4 shrink-0 text-muted-foreground' />
             </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-bold'>
+            <CardContent className='p-3.5 pt-0 sm:p-6 sm:pt-0'>
+              <div className='text-xl font-bold sm:text-2xl'>
                 {summary?.totalPlots ?? 0}
               </div>
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-[11px] text-muted-foreground sm:text-xs'>
                 {summary?.mappedPlots ?? 0} en mapa ·{' '}
                 {summary?.unmappedPlots ?? 0} sin polígono
               </p>
@@ -401,37 +401,37 @@ export function LandPlotsView() {
           </Card>
 
           <Card>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1.5'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 p-3.5 pb-1 sm:p-6 sm:pb-1.5'>
               <CardTitle className='text-xs font-medium text-muted-foreground'>
                 Superficie mapeada
               </CardTitle>
-              <MapIcon className='h-4 w-4 text-muted-foreground' />
+              <MapIcon className='h-4 w-4 shrink-0 text-muted-foreground' />
             </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-bold'>
+            <CardContent className='p-3.5 pt-0 sm:p-6 sm:pt-0'>
+              <div className='text-xl font-bold sm:text-2xl'>
                 {(summary?.totalAreaHectares ?? 0).toLocaleString('es-EC', {
                   maximumFractionDigits: 2
                 })}{' '}
                 ha
               </div>
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-[11px] text-muted-foreground sm:text-xs'>
                 {(summary?.totalAreaM2 ?? 0).toLocaleString('es-EC')} m²
               </p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1.5'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 p-3.5 pb-1 sm:p-6 sm:pb-1.5'>
               <CardTitle className='text-xs font-medium text-muted-foreground'>
                 Ocupados / Asignados
               </CardTitle>
-              <Compass className='h-4 w-4 text-emerald-500' />
+              <Compass className='h-4 w-4 shrink-0 text-emerald-500' />
             </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-bold'>
+            <CardContent className='p-3.5 pt-0 sm:p-6 sm:pt-0'>
+              <div className='text-xl font-bold sm:text-2xl'>
                 {summary?.byStatus?.OCCUPIED ?? 0}
               </div>
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-[11px] text-muted-foreground sm:text-xs'>
                 En disputa: {summary?.byStatus?.IN_DISPUTE ?? 0} · Reservados:{' '}
                 {summary?.byStatus?.RESERVED ?? 0}
               </p>
@@ -439,18 +439,18 @@ export function LandPlotsView() {
           </Card>
 
           <Card>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-1.5'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0 p-3.5 pb-1 sm:p-6 sm:pb-1.5'>
               <CardTitle className='text-xs font-medium text-muted-foreground'>
                 Comunales y Libres
               </CardTitle>
-              <Trees className='h-4 w-4 text-blue-500' />
+              <Trees className='h-4 w-4 shrink-0 text-blue-500' />
             </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-bold'>
+            <CardContent className='p-3.5 pt-0 sm:p-6 sm:pt-0'>
+              <div className='text-xl font-bold sm:text-2xl'>
                 {(summary?.byStatus?.COMMUNAL ?? 0) +
                   (summary?.byStatus?.VACANT ?? 0)}
               </div>
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-[11px] text-muted-foreground sm:text-xs'>
                 Comunales: {summary?.byStatus?.COMMUNAL ?? 0} · Libres:{' '}
                 {summary?.byStatus?.VACANT ?? 0}
               </p>
@@ -459,11 +459,13 @@ export function LandPlotsView() {
         </div>
 
         {/* Filter bar + View toggle */}
-        <div className='flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between'>
-          <div className='flex flex-1 flex-wrap items-center gap-2'>
+        <div className='flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between'>
+          <div className='flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center'>
             <div className='relative w-full sm:w-64'>
               <Search className='absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground' />
               <Input
+                type='search'
+                enterKeyHint='search'
                 placeholder='Buscar código, lote o comunero...'
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -471,57 +473,60 @@ export function LandPlotsView() {
               />
             </div>
 
-            <Select
-              value={neighborhoodFilter}
-              onValueChange={setNeighborhoodFilter}
-            >
-              <SelectTrigger className='h-9 w-[170px]'>
-                <SelectValue placeholder='Todos los barrios' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='ALL'>Todos los barrios</SelectItem>
-                {neighborhoods.map((n) => (
-                  <SelectItem key={n.neighborhoodId} value={n.neighborhoodId}>
-                    {n.neighborhoodName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className='h-9 w-[150px]'>
-                <SelectValue placeholder='Todos los estados' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='ALL'>Todos los estados</SelectItem>
-                {(Object.keys(LAND_PLOT_STATUS_META) as LandPlotStatus[]).map(
-                  (status) => (
-                    <SelectItem key={status} value={status}>
-                      {LAND_PLOT_STATUS_META[status].label}
+            <div className='grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center'>
+              <Select
+                value={neighborhoodFilter}
+                onValueChange={setNeighborhoodFilter}
+              >
+                <SelectTrigger className='h-9 w-full sm:w-[170px]'>
+                  <SelectValue placeholder='Todos los barrios' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='ALL'>Todos los barrios</SelectItem>
+                  {neighborhoods.map((n) => (
+                    <SelectItem key={n.neighborhoodId} value={n.neighborhoodId}>
+                      {n.neighborhoodName}
                     </SelectItem>
-                  )
-                )}
-              </SelectContent>
-            </Select>
+                  ))}
+                </SelectContent>
+              </Select>
 
-            <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-              <SelectTrigger className='h-9 w-[165px]'>
-                <SelectValue placeholder='Cuotas: Todas' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='ALL'>Cuotas: Todas</SelectItem>
-                <SelectItem value='UP_TO_DATE'>Cuotas al día</SelectItem>
-                <SelectItem value='PENDING'>Cuotas pendientes</SelectItem>
-                <SelectItem value='NO_OWNER'>Sin comunero</SelectItem>
-              </SelectContent>
-            </Select>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className='h-9 w-full sm:w-[150px]'>
+                  <SelectValue placeholder='Todos los estados' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='ALL'>Todos los estados</SelectItem>
+                  {(Object.keys(LAND_PLOT_STATUS_META) as LandPlotStatus[]).map(
+                    (status) => (
+                      <SelectItem key={status} value={status}>
+                        {LAND_PLOT_STATUS_META[status].label}
+                      </SelectItem>
+                    )
+                  )}
+                </SelectContent>
+              </Select>
+
+              <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                <SelectTrigger className='col-span-2 h-9 w-full sm:col-span-1 sm:w-[165px]'>
+                  <SelectValue placeholder='Cuotas: Todas' />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='ALL'>Cuotas: Todas</SelectItem>
+                  <SelectItem value='UP_TO_DATE'>Cuotas al día</SelectItem>
+                  <SelectItem value='PENDING'>Cuotas pendientes</SelectItem>
+                  <SelectItem value='NO_OWNER'>Sin comunero</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <Tabs
             value={viewTab}
             onValueChange={(val) => setViewTab(val as 'map' | 'list')}
+            className='w-full sm:w-auto'
           >
-            <TabsList className='h-9'>
+            <TabsList className='grid h-9 w-full grid-cols-2 sm:inline-flex sm:w-auto'>
               <TabsTrigger value='map' className='gap-1.5 text-xs'>
                 <MapIcon className='h-3.5 w-3.5' />
                 Mapa
@@ -560,8 +565,147 @@ export function LandPlotsView() {
         </div>
 
         {viewTab === 'list' && (
-          <div className='rounded-xl border bg-card'>
-            <Table>
+          <>
+            {/* Mobile card list (avoids sideways table scrolling on small screens) */}
+            <div className='space-y-2.5 md:hidden'>
+              {isLoadingList ? (
+                <div className='rounded-xl border bg-card py-10 text-center text-sm text-muted-foreground'>
+                  Cargando terrenos...
+                </div>
+              ) : plots.length === 0 ? (
+                <div className='rounded-xl border bg-card py-10 text-center text-sm text-muted-foreground'>
+                  No hay terrenos registrados con estos filtros.
+                </div>
+              ) : (
+                plots.map((plot) => (
+                  <div
+                    key={plot.plotId}
+                    className='space-y-2.5 rounded-xl border bg-card p-3.5 shadow-sm'
+                  >
+                    <div className='flex items-start justify-between gap-2'>
+                      <div className='min-w-0'>
+                        <p className='truncate text-sm font-semibold'>
+                          {plot.code}
+                        </p>
+                        <p className='truncate text-xs text-muted-foreground'>
+                          {plot.name || 'Sin nombre'}
+                        </p>
+                      </div>
+                      <Badge
+                        variant='outline'
+                        className={`shrink-0 ${LAND_PLOT_STATUS_META[plot.status].badgeClass}`}
+                      >
+                        {LAND_PLOT_STATUS_META[plot.status].label}
+                      </Badge>
+                    </div>
+
+                    <div className='grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs'>
+                      <div>
+                        <span className='text-muted-foreground'>Barrio: </span>
+                        <span className='font-medium'>
+                          {plot.neighborhood?.neighborhoodName || 'Sin barrio'}
+                        </span>
+                      </div>
+                      <div className='text-right tabular-nums'>
+                        <span className='text-muted-foreground'>Área: </span>
+                        <span className='font-medium'>
+                          {plot.areaM2 !== null
+                            ? `${plot.areaM2.toLocaleString('es-EC')} m²`
+                            : plot.deedAreaM2 !== null
+                              ? `${plot.deedAreaM2.toLocaleString('es-EC')} m² (acta)`
+                              : '—'}
+                        </span>
+                      </div>
+                      <div className='truncate'>
+                        <span className='text-muted-foreground'>Uso: </span>
+                        <span>{LAND_PLOT_USAGE_LABELS[plot.usageType]}</span>
+                      </div>
+                      <div className='flex justify-end'>
+                        {plot.geometry ? (
+                          <Badge
+                            variant='secondary'
+                            className='h-5 bg-emerald-500/15 px-1.5 text-[11px] text-emerald-700 dark:text-emerald-300'
+                          >
+                            Con polígono
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant='outline'
+                            className='h-5 gap-1 px-1.5 text-[11px] text-muted-foreground'
+                          >
+                            <MapPinOff className='h-3 w-3' />
+                            Sin polígono
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className='border-t pt-2 text-xs'>
+                      {plot.status === 'COMMUNAL' ? (
+                        <span className='text-blue-600 dark:text-blue-400'>
+                          Bien comunal
+                        </span>
+                      ) : plot.ownerName ? (
+                        <div className='flex flex-wrap items-center justify-between gap-1'>
+                          <span className='font-medium'>{plot.ownerName}</span>
+                          {plot.hasPendingFees && (
+                            <span className='text-[11px] text-red-500'>
+                              {plot.pendingFeesCount} cuota(s) pendiente(s)
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className='text-muted-foreground'>
+                          Sin comunero asignado
+                        </span>
+                      )}
+                    </div>
+
+                    <div className='flex items-center gap-2 pt-0.5'>
+                      <Button
+                        size='sm'
+                        variant='secondary'
+                        className='h-9 flex-1 text-xs'
+                        onClick={() => handleSelectPlot(plot.plotId)}
+                      >
+                        Ver ficha
+                      </Button>
+                      {plot.geometry ? (
+                        <Button
+                          size='sm'
+                          variant='outline'
+                          className='h-9 flex-1 gap-1.5 text-xs'
+                          onClick={() => {
+                            setSelectedPlotId(plot.plotId);
+                            setViewTab('map');
+                            requestFocusPlot(plot);
+                          }}
+                        >
+                          <Compass className='h-3.5 w-3.5' />
+                          Ubicar
+                        </Button>
+                      ) : (
+                        canUpdate && (
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            className='h-9 flex-1 gap-1.5 text-xs'
+                            onClick={() => handleStartEditPolygon(plot)}
+                          >
+                            <PenTool className='h-3.5 w-3.5' />
+                            Trazar
+                          </Button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop table */}
+            <div className='hidden rounded-xl border bg-card md:block'>
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Código</TableHead>
@@ -712,6 +856,7 @@ export function LandPlotsView() {
               </TableBody>
             </Table>
           </div>
+          </>
         )}
       </div>
 

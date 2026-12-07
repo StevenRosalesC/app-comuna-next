@@ -94,9 +94,9 @@ export function LandPlotDrawer({
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
         <SheetContent
           side='right'
-          className='flex w-full flex-col p-0 sm:max-w-lg'
+          className='flex h-dvh w-full max-w-full flex-col p-0 sm:max-w-lg'
         >
-          <SheetHeader className='border-b px-6 py-4'>
+          <SheetHeader className='border-b px-4 py-3.5 pr-10 text-left sm:px-6 sm:py-4'>
             <SheetTitle>
               {mode === 'create'
                 ? 'Registrar nuevo terreno'
@@ -115,7 +115,8 @@ export function LandPlotDrawer({
             </SheetDescription>
           </SheetHeader>
 
-          <ScrollArea className='flex-1 px-6 py-4'>
+          <ScrollArea className='flex-1 overscroll-contain'>
+            <div className='px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-6'>
             {mode === 'create' && (
               <LandPlotForm
                 mode='create'
@@ -189,31 +190,31 @@ export function LandPlotDrawer({
 
                     {/* Area & Perimeter */}
                     <div className='grid grid-cols-3 gap-2'>
-                      <div className='rounded-lg border bg-muted/30 p-2.5'>
+                      <div className='rounded-lg border bg-muted/30 p-2 sm:p-2.5'>
                         <p className='text-[11px] text-muted-foreground'>
                           Área mapa
                         </p>
-                        <p className='text-sm font-semibold'>
+                        <p className='truncate text-xs font-semibold sm:text-sm'>
                           {plot.areaM2 !== null
                             ? `${plot.areaM2.toLocaleString('es-EC')} m²`
                             : 'Sin trazar'}
                         </p>
                       </div>
-                      <div className='rounded-lg border bg-muted/30 p-2.5'>
+                      <div className='rounded-lg border bg-muted/30 p-2 sm:p-2.5'>
                         <p className='text-[11px] text-muted-foreground'>
                           Área acta
                         </p>
-                        <p className='text-sm font-semibold'>
+                        <p className='truncate text-xs font-semibold sm:text-sm'>
                           {plot.deedAreaM2 !== null
                             ? `${plot.deedAreaM2.toLocaleString('es-EC')} m²`
                             : '—'}
                         </p>
                       </div>
-                      <div className='rounded-lg border bg-muted/30 p-2.5'>
+                      <div className='rounded-lg border bg-muted/30 p-2 sm:p-2.5'>
                         <p className='text-[11px] text-muted-foreground'>
                           Perímetro
                         </p>
-                        <p className='text-sm font-semibold'>
+                        <p className='truncate text-xs font-semibold sm:text-sm'>
                           {plot.perimeterM !== null
                             ? `${plot.perimeterM.toLocaleString('es-EC')} m`
                             : '—'}
@@ -236,7 +237,7 @@ export function LandPlotDrawer({
                         </div>
                       ) : plot.ownerName ? (
                         <div className='rounded-lg border p-3'>
-                          <div className='flex items-start justify-between gap-2'>
+                          <div className='flex flex-wrap items-start justify-between gap-2'>
                             <div>
                               <p className='font-medium'>{plot.ownerName}</p>
                               <p className='text-xs text-muted-foreground'>
@@ -310,7 +311,7 @@ export function LandPlotDrawer({
                           {plot.addressReference && (
                             <p className='text-sm'>{plot.addressReference}</p>
                           )}
-                          <div className='grid grid-cols-2 gap-2 text-xs'>
+                          <div className='grid grid-cols-1 gap-2 text-xs sm:grid-cols-2'>
                             {plot.boundaryNorth && (
                               <div className='rounded border p-2'>
                                 <span className='font-medium text-muted-foreground'>
@@ -372,7 +373,7 @@ export function LandPlotDrawer({
                               <Button
                                 size='sm'
                                 variant='default'
-                                className='gap-1.5'
+                                className='h-9 flex-1 gap-1.5 sm:h-8 sm:flex-none'
                                 onClick={() => onStartEditPolygon(plot)}
                               >
                                 <PenTool className='h-3.5 w-3.5' />
@@ -383,7 +384,7 @@ export function LandPlotDrawer({
                               <Button
                                 size='sm'
                                 variant='outline'
-                                className='gap-1.5'
+                                className='h-9 flex-1 gap-1.5 sm:h-8 sm:flex-none'
                                 onClick={onSwitchToEdit}
                               >
                                 <Edit3 className='h-3.5 w-3.5' />
@@ -395,7 +396,7 @@ export function LandPlotDrawer({
                             <Button
                               size='sm'
                               variant='destructive'
-                              className='ml-auto gap-1.5'
+                              className='h-9 w-full gap-1.5 sm:ml-auto sm:h-8 sm:w-auto'
                               onClick={() => setConfirmDeleteOpen(true)}
                             >
                               <Trash2 className='h-3.5 w-3.5' />
@@ -409,6 +410,7 @@ export function LandPlotDrawer({
                 )}
               </div>
             )}
+            </div>
           </ScrollArea>
         </SheetContent>
       </Sheet>

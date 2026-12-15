@@ -84,12 +84,18 @@ function MemberPageSkeleton() {
         </Card>
 
         {/* KPI Cards Skeleton */}
-        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+        <div className='grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4'>
           {[1, 2, 3].map((i) => (
-            <Card key={i} className='p-4 space-y-2'>
-              <Skeleton className='h-4 w-24' />
-              <Skeleton className='h-7 w-20' />
-              <Skeleton className='h-3 w-36' />
+            <Card
+              key={i}
+              className={`flex-row items-center justify-between gap-2 p-3 sm:p-4 ${i === 3 ? 'col-span-2 sm:col-span-1' : ''}`}
+            >
+              <div className='space-y-1.5'>
+                <Skeleton className='h-3.5 w-24' />
+                <Skeleton className='h-6 w-16 sm:h-7 sm:w-20' />
+                <Skeleton className='h-3 w-28' />
+              </div>
+              <Skeleton className='h-8 w-8 sm:h-10 sm:w-10 rounded-full shrink-0' />
             </Card>
           ))}
         </div>
@@ -301,76 +307,108 @@ export default function MemberPage() {
         </Card>
 
         {/* Quick KPI Summary Cards */}
-        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+        <div className='grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4'>
           {/* Card 1: Cuotas al día / pendientes */}
-          <Card className='border shadow-sm p-4 flex items-center justify-between'>
-            <div className='space-y-1'>
-              <p className='text-xs font-medium text-muted-foreground'>Cuotas Registradas</p>
-              <p className='text-2xl font-bold text-foreground'>{totalFees}</p>
-              <p className='text-[11px] text-muted-foreground'>
+          <Card className='border shadow-sm p-3 sm:p-4 flex-row items-center justify-between gap-2'>
+            <div className='min-w-0 space-y-0.5'>
+              <p className='text-[11px] sm:text-xs font-medium text-muted-foreground truncate'>
+                Cuotas Registradas
+              </p>
+              <p className='text-lg sm:text-2xl font-bold text-foreground tabular-nums'>
+                {totalFees}
+              </p>
+              <p className='text-[10px] sm:text-[11px] text-muted-foreground truncate'>
                 {paidFeesCount} al día •{' '}
                 <span className={pendingFeesCount > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : ''}>
                   {pendingFeesCount} pendiente{pendingFeesCount !== 1 ? 's' : ''}
                 </span>
               </p>
             </div>
-            <div className='h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400'>
-              <CheckCircle2 className='h-5 w-5' />
+            <div className='h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400'>
+              <CheckCircle2 className='h-4 w-4 sm:h-5 sm:w-5' />
             </div>
           </Card>
 
           {/* Card 2: Total abonado */}
-          <Card className='border shadow-sm p-4 flex items-center justify-between'>
-            <div className='space-y-1'>
-              <p className='text-xs font-medium text-muted-foreground'>Total Recaudado</p>
-              <p className='text-2xl font-bold text-foreground'>
+          <Card className='border shadow-sm p-3 sm:p-4 flex-row items-center justify-between gap-2'>
+            <div className='min-w-0 space-y-0.5'>
+              <p className='text-[11px] sm:text-xs font-medium text-muted-foreground truncate'>
+                Total Recaudado
+              </p>
+              <p className='text-lg sm:text-2xl font-bold text-foreground tabular-nums'>
                 ${totalPaidAmount.toFixed(2)}
               </p>
-              <p className='text-[11px] text-muted-foreground'>Monto acumulado en cuotas</p>
+              <p className='text-[10px] sm:text-[11px] text-muted-foreground truncate'>
+                Acumulado en cuotas
+              </p>
             </div>
-            <div className='h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary'>
-              <DollarSign className='h-5 w-5' />
+            <div className='h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary'>
+              <DollarSign className='h-4 w-4 sm:h-5 sm:w-5' />
             </div>
           </Card>
 
           {/* Card 3: Documentos */}
-          <Card className='border shadow-sm p-4 flex items-center justify-between'>
-            <div className='space-y-1'>
-              <p className='text-xs font-medium text-muted-foreground'>Expediente Digital</p>
-              <p className='text-2xl font-bold text-foreground'>
+          <Card className='col-span-2 sm:col-span-1 border shadow-sm p-3 sm:p-4 flex-row items-center justify-between gap-2'>
+            <div className='min-w-0 space-y-0.5'>
+              <p className='text-[11px] sm:text-xs font-medium text-muted-foreground truncate'>
+                Expediente Digital
+              </p>
+              <p className='text-lg sm:text-2xl font-bold text-foreground tabular-nums'>
                 {member.memberDocumentTypes?.length || 0}
               </p>
-              <p className='text-[11px] text-muted-foreground'>Tipos de documentos asociados</p>
+              <p className='text-[10px] sm:text-[11px] text-muted-foreground truncate'>
+                Tipos de documentos asociados
+              </p>
             </div>
-            <div className='h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400'>
-              <FileCheck2 className='h-5 w-5' />
+            <div className='h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400'>
+              <FileCheck2 className='h-4 w-4 sm:h-5 sm:w-5' />
             </div>
           </Card>
         </div>
 
         {/* Tabbed Sections */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className='w-full space-y-4'>
-          <TabsList className='flex flex-wrap w-full md:w-auto h-auto p-1 bg-muted/60 gap-1'>
+          <TabsList className='grid grid-cols-2 sm:inline-flex sm:flex-wrap w-full md:w-auto !h-auto p-1 bg-muted/60 gap-1 rounded-xl'>
             {canCreatePayment && (
-              <TabsTrigger value='payment' className='text-xs py-2 gap-1.5'>
-                <DollarSign className='h-4 w-4' /> Registrar Pago
+              <TabsTrigger
+                value='payment'
+                className='justify-start sm:justify-center text-xs py-2 px-2.5 gap-1.5 rounded-lg'
+              >
+                <DollarSign className='h-4 w-4 shrink-0' />
+                <span className='truncate'>Registrar Pago</span>
               </TabsTrigger>
             )}
             {canReadHistoryPayments && (
-              <TabsTrigger value='history' className='text-xs py-2 gap-1.5'>
-                <Receipt className='h-4 w-4' /> Historial de Recibos
+              <TabsTrigger
+                value='history'
+                className='justify-start sm:justify-center text-xs py-2 px-2.5 gap-1.5 rounded-lg'
+              >
+                <Receipt className='h-4 w-4 shrink-0' />
+                <span className='truncate'>Historial de Recibos</span>
               </TabsTrigger>
             )}
             {canReadLandPlots && (
-              <TabsTrigger value='land-plots' className='text-xs py-2 gap-1.5'>
-                <LandPlot className='h-4 w-4' /> Terrenos
+              <TabsTrigger
+                value='land-plots'
+                className='justify-start sm:justify-center text-xs py-2 px-2.5 gap-1.5 rounded-lg'
+              >
+                <LandPlot className='h-4 w-4 shrink-0' />
+                <span className='truncate'>Terrenos</span>
               </TabsTrigger>
             )}
-            <TabsTrigger value='documents' className='text-xs py-2 gap-1.5'>
-              <FolderOpen className='h-4 w-4' /> Expediente Digital
+            <TabsTrigger
+              value='documents'
+              className='justify-start sm:justify-center text-xs py-2 px-2.5 gap-1.5 rounded-lg'
+            >
+              <FolderOpen className='h-4 w-4 shrink-0' />
+              <span className='truncate'>Expediente Digital</span>
             </TabsTrigger>
-            <TabsTrigger value='details' className='text-xs py-2 gap-1.5'>
-              <User className='h-4 w-4' /> Ficha Completa
+            <TabsTrigger
+              value='details'
+              className='col-span-2 sm:col-span-1 justify-start sm:justify-center text-xs py-2 px-2.5 gap-1.5 rounded-lg'
+            >
+              <User className='h-4 w-4 shrink-0' />
+              <span className='truncate'>Ficha Completa</span>
             </TabsTrigger>
           </TabsList>
 
@@ -413,22 +451,22 @@ export default function MemberPage() {
                     Datos de identidad y contacto del comunero.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className='space-y-3 text-xs'>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Nombres y Apellidos:</span>
-                    <span className='font-medium text-foreground'>{person.firstName} {person.lastName}</span>
+                <CardContent className='space-y-2.5 text-xs'>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Nombres y Apellidos:</span>
+                    <span className='font-medium text-foreground text-right'>{person.firstName} {person.lastName}</span>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Cédula de Identidad:</span>
-                    <span className='font-mono font-medium text-foreground'>{person.identification}</span>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Cédula de Identidad:</span>
+                    <span className='font-mono font-medium text-foreground text-right tabular-nums'>{person.identification}</span>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Género:</span>
-                    <span className='font-medium text-foreground'>{person.gender === 1 ? 'Masculino' : 'Femenino'}</span>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Género:</span>
+                    <span className='font-medium text-foreground text-right'>{person.gender === 1 ? 'Masculino' : 'Femenino'}</span>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Fecha de Nacimiento:</span>
-                    <span className='font-medium text-foreground'>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Fecha de Nacimiento:</span>
+                    <span className='font-medium text-foreground text-right'>
                       {new Date(person.birthDate).toLocaleDateString('es-ES', {
                         day: 'numeric',
                         month: 'long',
@@ -436,13 +474,13 @@ export default function MemberPage() {
                       })}
                     </span>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Correo Electrónico:</span>
-                    <span className='font-medium text-foreground'>{person.email || 'No registrado'}</span>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Correo Electrónico:</span>
+                    <span className='font-medium text-foreground text-right break-all sm:break-normal'>{person.email || 'No registrado'}</span>
                   </div>
-                  <div className='flex justify-between py-1.5'>
-                    <span className='text-muted-foreground'>Teléfono de Contacto:</span>
-                    <span className='font-medium text-foreground'>{person.phoneNumber || 'No registrado'}</span>
+                  <div className='flex items-start justify-between gap-3 py-1.5'>
+                    <span className='text-muted-foreground shrink-0'>Teléfono de Contacto:</span>
+                    <span className='font-medium text-foreground text-right tabular-nums'>{person.phoneNumber || 'No registrado'}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -457,19 +495,19 @@ export default function MemberPage() {
                     Estado de afiliación a la comuna y vivienda.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className='space-y-3 text-xs'>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>ID de Comunero:</span>
-                    <span className='font-mono text-muted-foreground truncate max-w-[180px]'>{member.memberId}</span>
+                <CardContent className='space-y-2.5 text-xs'>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>ID de Comunero:</span>
+                    <span className='font-mono text-muted-foreground truncate max-w-[180px] text-right'>{member.memberId}</span>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Número de Casa:</span>
+                  <div className='flex items-center justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Número de Casa:</span>
                     <Badge variant='outline' className='font-medium'>
                       Casa #{member.houseNumber || 'S/N'}
                     </Badge>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Estado de Membresía:</span>
+                  <div className='flex items-center justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Estado de Membresía:</span>
                     <Badge
                       className={
                         isActive
@@ -480,9 +518,9 @@ export default function MemberPage() {
                       {isActive ? 'Activo' : 'Inactivo'}
                     </Badge>
                   </div>
-                  <div className='flex justify-between py-1.5 border-b'>
-                    <span className='text-muted-foreground'>Fecha de Registro:</span>
-                    <span className='font-medium text-foreground'>
+                  <div className='flex items-start justify-between gap-3 py-1.5 border-b'>
+                    <span className='text-muted-foreground shrink-0'>Fecha de Registro:</span>
+                    <span className='font-medium text-foreground text-right'>
                       {new Date(member.createdAt).toLocaleDateString('es-ES', {
                         day: 'numeric',
                         month: 'long',

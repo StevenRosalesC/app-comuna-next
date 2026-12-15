@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const NoticeCard = ({ notice }: Props) => {
-  const noticeSlug = notice.slug || notice.title;
+  const noticeSlug = encodeURIComponent(notice.slug || notice.title);
   const cover = notice.coverImageUrl || '/not-found-1.webp';
   return (
     <Link

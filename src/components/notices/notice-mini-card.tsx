@@ -36,7 +36,7 @@ export const NoticeMiniCard = ({
   coverImageUrl
 }: Props) => {
   const relativeTime = getRelativeTime(createdAt);
-  const noticeSlug = slug;
+  const noticeSlug = encodeURIComponent(slug || title);
   const cover = coverImageUrl || '/not-found.webp';
   const handleIcon = (type: string) => {
     switch (type) {

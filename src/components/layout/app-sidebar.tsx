@@ -80,7 +80,13 @@ function SidebarMenuItemWithPermission({
     return actions.some((action) => userPermissions[module].includes(action));
   }
 
-  const canAccess = hasPermission(mod, ['read', 'read_collection', 'read_fund']) || (userPermissions[mod] && userPermissions[mod].length > 0);
+  const canAccess =
+    hasPermission(mod, [
+      'read',
+      'read_collection',
+      'read_fund',
+      'read_land_plot'
+    ]) || (userPermissions[mod] && userPermissions[mod].length > 0);
   if (!canAccess) return null;
   const Icon = item.icon ? (Icons as Record<string, any>)[item.icon] : Icons.logo;
   return item?.items && item?.items?.length > 0 ? (
@@ -137,11 +143,12 @@ function SidebarMenuItemWithPermission({
 
 export default function AppSidebar() {
   const { session, setSession } = useSessionContext();
-  const userPermissions = session?.permissions || {};
+  const storePermissions = usePermissionsStore((state) => state.permissions);
+  const userPermissions = storePermissions || session?.permissions || {};
   const clearPermissions = usePermissionsStore((state) => state.clearPermissions);
   const pathname = usePathname();
   const [currentPath, setCurrentPath] = useState<string>(pathname);
-  const [userAccess] = useState<NavItem[]>(navItems);
+  const userAccess: NavItem[] = navItems;
 
   useEffect(() => {
     setCurrentPath(pathname);

@@ -22,9 +22,6 @@ import { toast } from 'sonner';
 import {
   Plus,
   Search,
-  DollarSign,
-  Heart,
-  PiggyBank,
   Megaphone,
   CheckCircle2,
   Lock,
@@ -173,154 +170,124 @@ export function CollectionsView() {
 
   return (
     <PageContainer scrollable>
-      <div className='space-y-6 pb-12'>
+      <div className='space-y-5 pb-12'>
         {/* Header */}
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <Heading
             title='Colectas Solidarias'
-            description='Módulo para gestión de colectas, mesa de recaudación en vivo, locución y liquidación hacia fondos comunales.'
+            description='Gestión de colectas, mesa de recaudación en vivo y liquidación hacia fondos comunales.'
           />
-          <div className='flex items-center gap-2.5 flex-wrap'>
+          <div className='flex flex-wrap items-center gap-2'>
             <Button
               variant='outline'
+              size='sm'
               onClick={handleExportGeneralPdf}
               disabled={isExportingGeneralPdf}
-              className='shadow-xs border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 font-semibold text-xs sm:text-sm'
+              className='h-9 text-xs'
             >
               {isExportingGeneralPdf ? (
-                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
               ) : (
-                <FileText className='mr-2 h-4 w-4' />
+                <FileText className='mr-1.5 h-3.5 w-3.5' />
               )}
               Informe General PDF
             </Button>
 
             {canCreate && (
               <Button
+                size='sm'
                 onClick={() => setCreateDialogOpen(true)}
-                className='shadow-sm text-xs sm:text-sm'
+                className='h-9 text-xs'
               >
-                <Plus className='mr-2 h-4 w-4' />
+                <Plus className='mr-1.5 h-3.5 w-3.5' />
                 Nueva Colecta
               </Button>
             )}
           </div>
         </div>
 
-        {/* Financial KPI Summary Cards */}
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          {/* Card 1 */}
-          <Card className='shadow-xs border-emerald-500/20 bg-emerald-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Colectas Activas
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'>
-                <Megaphone className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-emerald-600 dark:text-emerald-400'>
-                {stats.totalActive}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                En proceso de recaudación
-              </p>
-            </CardContent>
-          </Card>
+        {/* Typographic KPI Strip */}
+        <div className='grid grid-cols-2 divide-y rounded-xl border bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0'>
+          <div className='min-w-0 space-y-1 border-r p-3.5 sm:p-4 lg:border-r-0'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Colectas activas
+            </span>
+            <p className='text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              {stats.totalActive}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground'>
+              En proceso de recaudación
+            </p>
+          </div>
 
-          {/* Card 2 */}
-          <Card className='shadow-xs border-blue-500/20 bg-blue-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Total Recaudado
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400'>
-                <DollarSign className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-blue-600 dark:text-blue-400'>
-                ${stats.totalCollected.toFixed(2)}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Acumulado histórico
-              </p>
-            </CardContent>
-          </Card>
+          <div className='min-w-0 space-y-1 p-3.5 sm:p-4'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Total recaudado
+            </span>
+            <p className='text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              ${stats.totalCollected.toFixed(2)}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground'>
+              Acumulado histórico
+            </p>
+          </div>
 
-          {/* Card 3 */}
-          <Card className='shadow-xs border-purple-500/20 bg-purple-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Retención Fondos
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400'>
-                <PiggyBank className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-purple-600 dark:text-purple-400'>
-                ${stats.totalRetained.toFixed(2)}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Transferido a fondos comunales
-              </p>
-            </CardContent>
-          </Card>
+          <div className='min-w-0 space-y-1 border-r p-3.5 sm:p-4 lg:border-r-0'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Retención fondos
+            </span>
+            <p className='text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              ${stats.totalRetained.toFixed(2)}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground'>
+              Transferido a fondos comunales
+            </p>
+          </div>
 
-          {/* Card 4 */}
-          <Card className='shadow-xs'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Familias Apoyadas
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-                <Heart className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-foreground'>
-                {stats.totalBeneficiaries}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Beneficiarios directos e indirectos
-              </p>
-            </CardContent>
-          </Card>
+          <div className='min-w-0 space-y-1 p-3.5 sm:p-4'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Familias apoyadas
+            </span>
+            <p className='text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              {stats.totalBeneficiaries}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground'>
+              Colectas registradas
+            </p>
+          </div>
         </div>
 
         {/* Filter Bar & Tabs */}
-        <div className='rounded-2xl border bg-card p-4 space-y-4 shadow-xs'>
-          <div className='flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3'>
+        <div className='rounded-xl border bg-card p-3.5 sm:p-4'>
+          <div className='flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center'>
             {/* Tabs */}
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
               className='w-full sm:w-auto'
             >
-              <TabsList className='grid grid-cols-3 w-full sm:w-auto'>
-                <TabsTrigger value='ALL' className='text-xs'>
+              <TabsList className='grid w-full grid-cols-3 sm:w-auto'>
+                <TabsTrigger value='ALL' className='text-xs tabular-nums'>
                   Todas ({collections.length})
                 </TabsTrigger>
-                <TabsTrigger value='ACTIVE' className='text-xs'>
+                <TabsTrigger value='ACTIVE' className='text-xs tabular-nums'>
                   Activas ({stats.totalActive})
                 </TabsTrigger>
-                <TabsTrigger value='CLOSED' className='text-xs'>
+                <TabsTrigger value='CLOSED' className='text-xs tabular-nums'>
                   Cerradas ({collections.length - stats.totalActive})
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
             {/* Filter controls */}
-            <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 sm:justify-end'>
+            <div className='flex flex-1 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-end'>
               <div className='relative w-full sm:w-64'>
-                <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground' />
+                <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
                 <Input
                   placeholder='Buscar por título, beneficiario...'
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className='pl-9 h-9 text-xs rounded-xl'
+                  className='h-9 pl-9 text-xs'
                 />
               </div>
 
@@ -328,7 +295,7 @@ export function CollectionsView() {
                 value={selectedReason}
                 onValueChange={setSelectedReason}
               >
-                <SelectTrigger className='w-full sm:w-48 h-9 text-xs rounded-xl'>
+                <SelectTrigger className='h-9 w-full text-xs sm:w-48'>
                   <SelectValue placeholder='Motivo' />
                 </SelectTrigger>
                 <SelectContent>
@@ -344,23 +311,25 @@ export function CollectionsView() {
 
         {/* Collection Cards Grid */}
         {isLoading ? (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
+          <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
             {[1, 2, 3].map((i) => (
-              <Card key={i} className='p-5 space-y-4 rounded-2xl'>
+              <Card key={i} className='space-y-4 rounded-xl p-5'>
                 <Skeleton className='h-6 w-3/4' />
                 <Skeleton className='h-4 w-1/2' />
-                <Skeleton className='h-20 w-full rounded-xl' />
-                <Skeleton className='h-9 w-full rounded-xl' />
+                <Skeleton className='h-20 w-full rounded-lg' />
+                <Skeleton className='h-9 w-full rounded-lg' />
               </Card>
             ))}
           </div>
         ) : filteredCollections.length === 0 ? (
-          <div className='rounded-2xl border bg-card p-12 text-center text-muted-foreground space-y-3 shadow-xs'>
-            <Megaphone className='mx-auto h-12 w-12 text-muted-foreground/30' />
-            <h3 className='font-semibold text-foreground text-base'>
+          <div className='space-y-3 rounded-xl border border-dashed bg-muted/15 p-10 text-center text-muted-foreground'>
+            <div className='mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/60'>
+              <Megaphone className='h-6 w-6 opacity-70' />
+            </div>
+            <h3 className='text-sm font-semibold text-foreground sm:text-base'>
               No se encontraron colectas
             </h3>
-            <p className='text-xs max-w-sm mx-auto'>
+            <p className='mx-auto max-w-sm text-xs'>
               No hay registros que coincidan con los filtros de búsqueda seleccionados.
             </p>
             {canCreate && (
@@ -371,12 +340,12 @@ export function CollectionsView() {
                 className='mt-2'
               >
                 <Plus className='mr-1.5 h-3.5 w-3.5' />
-                Crear Primera Colecta
+                Crear primera colecta
               </Button>
             )}
           </div>
         ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
+          <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3'>
             {filteredCollections.map((c) => {
               const isClosed = c.collectionStatus === 'CLOSED';
               const totalCollected = Number(c.summary?.totalCollected || 0);
@@ -390,36 +359,41 @@ export function CollectionsView() {
               return (
                 <Card
                   key={c.collectionId}
-                  className={`rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col ${
-                    isClosed
-                      ? 'border-slate-300 dark:border-slate-800 bg-card/60'
-                      : 'border-emerald-500/30 bg-card'
+                  className={`flex flex-col overflow-hidden rounded-xl py-0 transition-colors ${
+                    isClosed ? 'bg-card/70' : 'bg-card'
                   }`}
                 >
-                  <CardHeader className='p-5 pb-3 space-y-2.5'>
+                  <CardHeader className='space-y-2.5 p-4 pb-3'>
                     <div className='flex items-center justify-between gap-2'>
                       {getReasonBadge(c.reasonType)}
                       {isClosed ? (
-                        <Badge variant='secondary' className='text-[10px] text-muted-foreground gap-1'>
+                        <Badge
+                          variant='secondary'
+                          className='gap-1 text-[11px] font-medium text-muted-foreground'
+                        >
                           <Lock className='h-3 w-3' />
                           Cerrada
                         </Badge>
                       ) : (
-                        <Badge className='bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] animate-pulse'>
-                          Activa 📢
+                        <Badge
+                          variant='outline'
+                          className='gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'
+                        >
+                          <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                          Activa
                         </Badge>
                       )}
                     </div>
 
                     <div>
-                      <CardTitle className='text-base font-bold text-foreground line-clamp-1'>
+                      <CardTitle className='line-clamp-1 text-base font-semibold text-foreground'>
                         {c.title}
                       </CardTitle>
-                      <CardDescription className='text-xs mt-1 flex items-center gap-1 text-muted-foreground'>
+                      <CardDescription className='mt-1 flex items-center gap-1.5 text-xs text-muted-foreground'>
                         {c.beneficiaryMemberId ? (
-                          <UserCheck className='h-3.5 w-3.5 text-primary shrink-0' />
+                          <UserCheck className='h-3.5 w-3.5 shrink-0 text-primary' />
                         ) : (
-                          <User className='h-3.5 w-3.5 text-muted-foreground shrink-0' />
+                          <User className='h-3.5 w-3.5 shrink-0 text-muted-foreground' />
                         )}
                         <span className='truncate font-medium text-foreground'>
                           {c.beneficiaryName}
@@ -433,41 +407,45 @@ export function CollectionsView() {
                     </div>
                   </CardHeader>
 
-                  <CardContent className='p-5 pt-0 space-y-4 text-xs flex-1'>
+                  <CardContent className='flex-1 space-y-3.5 p-4 pt-0 text-xs'>
                     {/* Financial Progress */}
-                    <div className='rounded-xl border bg-muted/20 p-3 space-y-2'>
+                    <div className='space-y-2 rounded-lg border bg-muted/20 p-3'>
                       <div className='flex items-center justify-between font-medium'>
-                        <span className='text-muted-foreground'>Recaudado:</span>
-                        <span className='text-sm font-bold text-foreground'>
+                        <span className='text-muted-foreground'>Recaudado</span>
+                        <span className='text-sm font-bold text-foreground tabular-nums'>
                           ${totalCollected.toFixed(2)}
                         </span>
                       </div>
 
-                      <Progress value={progressPercentage} className='h-2' />
+                      <Progress value={progressPercentage} className='h-1.5' />
 
-                      <div className='flex items-center justify-between text-[11px] text-muted-foreground'>
-                        <span>Cuota base: ${Number(c.baseAmount || 5).toFixed(2)}</span>
-                        <span>Fondo Común: {c.fundRetentionPercentage || 10}%</span>
+                      <div className='flex items-center justify-between text-[11px] text-muted-foreground tabular-nums'>
+                        <span>
+                          Cuota: ${Number(c.baseAmount || 5).toFixed(2)}
+                        </span>
+                        <span>
+                          Retención: {c.fundRetentionPercentage || 10}%
+                        </span>
                       </div>
                     </div>
 
-                    {/* Operational counter badges */}
+                    {/* Operational counter strip */}
                     {c.summary && (
-                      <div className='grid grid-cols-3 gap-1 text-center text-[10px] text-muted-foreground pt-1'>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-amber-600 dark:text-amber-400'>
+                      <div className='grid grid-cols-3 divide-x rounded-lg border bg-muted/15 py-1.5 text-center text-[11px] text-muted-foreground tabular-nums'>
+                        <div className='px-1'>
+                          <div className='font-semibold text-amber-700 dark:text-amber-400'>
                             {c.summary.countPending || 0}
                           </div>
                           <span>Pendientes</span>
                         </div>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-emerald-600 dark:text-emerald-400'>
+                        <div className='px-1'>
+                          <div className='font-semibold text-emerald-700 dark:text-emerald-400'>
                             {c.summary.countPaid || 0}
                           </div>
                           <span>Pagados</span>
                         </div>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-blue-600 dark:text-blue-400'>
+                        <div className='px-1'>
+                          <div className='font-semibold text-blue-700 dark:text-blue-400'>
                             {c.summary.countAnnounced || 0}
                           </div>
                           <span>Anunciados</span>
@@ -476,25 +454,23 @@ export function CollectionsView() {
                     )}
                   </CardContent>
 
-                  <div className='p-4 pt-0 border-t bg-muted/10 flex items-center gap-2'>
+                  <div className='flex items-center gap-2 border-t bg-muted/10 p-3.5'>
                     <Button
                       asChild
-                      className={`flex-1 text-xs font-semibold h-9 ${
-                        !isClosed
-                          ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
-                          : 'variant-outline'
-                      }`}
+                      variant={isClosed ? 'outline' : 'default'}
+                      size='sm'
+                      className='h-8 flex-1 text-xs font-medium'
                     >
                       <Link href={`/dashboard/collections/${c.collectionId}`}>
                         {!isClosed ? (
                           <>
                             <Megaphone className='mr-1.5 h-3.5 w-3.5' />
-                            Abrir Mesa 📢
+                            Abrir mesa
                           </>
                         ) : (
                           <>
                             <CheckCircle2 className='mr-1.5 h-3.5 w-3.5' />
-                            Ver Balance 📊
+                            Ver balance
                           </>
                         )}
                       </Link>
@@ -504,9 +480,10 @@ export function CollectionsView() {
                       variant='outline'
                       size='icon'
                       title='Descargar Informe PDF Oficial'
+                      aria-label='Descargar Informe PDF Oficial'
                       onClick={() => handleExportCardPdf(c.collectionId, c.title)}
                       disabled={isExportingThis}
-                      className='h-9 w-9 shrink-0 border-blue-500/30 text-blue-600 hover:bg-blue-500/10'
+                      className='h-8 w-8 shrink-0'
                     >
                       {isExportingThis ? (
                         <Loader2 className='h-4 w-4 animate-spin' />

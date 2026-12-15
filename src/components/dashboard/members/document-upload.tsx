@@ -399,18 +399,20 @@ export default function DocumentUpload({
               {memberDocuments.map((document) => (
                 <div
                   key={document.documentTypeId}
-                  className='flex items-center justify-between rounded-lg border p-3'
+                  className='flex items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm transition-colors hover:bg-muted/20'
                 >
-                  <div className='flex items-center space-x-3'>
-                    <File className='h-5 w-5 text-muted-foreground' />
-                    <div>
-                      <p className='text-sm font-medium'>
+                  <div className='flex min-w-0 flex-1 items-center gap-3'>
+                    <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground'>
+                      <File className='h-4 w-4' />
+                    </div>
+                    <div className='min-w-0 flex-1'>
+                      <p className='truncate text-sm font-medium'>
                         {document.documentType.name}
                       </p>
-                      <p className='text-xs text-muted-foreground'>
+                      <p className='truncate text-xs text-muted-foreground'>
                         {document.originalFileName}
                       </p>
-                      <p className='text-xs text-muted-foreground'>
+                      <p className='text-[11px] text-muted-foreground tabular-nums'>
                         Actualizado:{' '}
                         {new Date(document.lastUpdate).toLocaleDateString()}
                       </p>
@@ -418,7 +420,9 @@ export default function DocumentUpload({
                   </div>
                   <Button
                     variant='outline'
-                    size='sm'
+                    size='icon'
+                    className='h-8 w-8 shrink-0'
+                    aria-label={`Descargar ${document.documentType.name}`}
                     onClick={() => handleDownload(document.documentTypeId)}
                     disabled={downloadMutation.isPending}
                   >
@@ -432,9 +436,16 @@ export default function DocumentUpload({
 
         {/* No Documents Message */}
         {memberDocuments && memberDocuments.length === 0 && (
-          <div className='py-8 text-center text-muted-foreground'>
-            <File className='mx-auto mb-4 h-12 w-12 opacity-50' />
-            <p>No hay documentos subidos para este comunero</p>
+          <div className='flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 px-4 py-8 text-center text-muted-foreground'>
+            <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted/60'>
+              <File className='h-6 w-6 opacity-70' />
+            </div>
+            <p className='text-sm font-medium text-foreground'>
+              Sin documentos subidos
+            </p>
+            <p className='mt-1 max-w-sm text-xs text-muted-foreground'>
+              No hay documentos subidos para este comunero.
+            </p>
           </div>
         )}
       </CardContent>

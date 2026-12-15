@@ -45,12 +45,12 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
   return (
     <Card className='border shadow-sm'>
       <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
+        <div className='space-y-1'>
           <CardTitle className='flex items-center gap-2 text-base'>
-            <LandPlotIcon className='h-4 w-4 text-primary' />
+            <LandPlotIcon className='h-4 w-4 shrink-0 text-primary' />
             Terrenos Asignados
             {!isLoading && (
-              <Badge variant='secondary' className='ml-1 text-xs'>
+              <Badge variant='secondary' className='ml-0.5 text-xs tabular-nums'>
                 {plots.length}
               </Badge>
             )}
@@ -60,17 +60,19 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
           </CardDescription>
         </div>
 
-        <Button
-          variant='outline'
-          size='sm'
-          className='h-8 gap-1.5 text-xs'
-          asChild
-        >
-          <Link href='/dashboard/land-plots'>
-            <Compass className='h-3.5 w-3.5' />
-            Abrir mapa catastral
-          </Link>
-        </Button>
+        {plots.length > 0 && (
+          <Button
+            variant='outline'
+            size='sm'
+            className='h-8 w-full gap-1.5 text-xs sm:w-auto'
+            asChild
+          >
+            <Link href='/dashboard/land-plots'>
+              <Compass className='h-3.5 w-3.5' />
+              Abrir mapa catastral
+            </Link>
+          </Button>
+        )}
       </CardHeader>
 
       <CardContent className='space-y-4'>
@@ -85,8 +87,10 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
             No se pudieron cargar los terrenos de este comunero.
           </div>
         ) : plots.length === 0 ? (
-          <div className='flex flex-col items-center justify-center rounded-lg border border-dashed py-10 text-center'>
-            <LandPlotIcon className='mb-2 h-8 w-8 text-muted-foreground/50' />
+          <div className='flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 px-4 py-8 text-center sm:py-10'>
+            <div className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 text-muted-foreground'>
+              <LandPlotIcon className='h-6 w-6' />
+            </div>
             <p className='text-sm font-medium'>Sin terrenos asignados</p>
             <p className='mt-1 max-w-sm text-xs text-muted-foreground'>
               Este comunero aún no tiene lotes vinculados. Puedes asignarle uno
@@ -95,36 +99,41 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
             <Button
               variant='outline'
               size='sm'
-              className='mt-3 h-8 gap-1.5 text-xs'
+              className='mt-4 h-8 gap-1.5 text-xs'
               asChild
             >
               <Link href='/dashboard/land-plots'>
-                Ir a Terrenos
-                <ExternalLink className='h-3 w-3' />
+                <Compass className='h-3.5 w-3.5' />
+                Ir al mapa catastral
+                <ExternalLink className='h-3 w-3 opacity-60' />
               </Link>
             </Button>
           </div>
         ) : (
           <>
             {/* Compact member land summary */}
-            <div className='flex flex-wrap items-center gap-4 rounded-lg border bg-muted/30 px-3.5 py-2.5 text-xs'>
-              <div>
-                <span className='text-muted-foreground'>Total lotes: </span>
-                <span className='font-semibold text-foreground'>
+            <div className='grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-xs sm:flex sm:flex-wrap sm:items-center sm:gap-6'>
+              <div className='min-w-0'>
+                <span className='block text-[11px] text-muted-foreground sm:inline'>
+                  Total lotes:{' '}
+                </span>
+                <span className='font-semibold text-foreground tabular-nums'>
                   {plots.length}
                 </span>
               </div>
-              <div>
-                <span className='text-muted-foreground'>En mapa: </span>
-                <span className='font-semibold text-foreground'>
+              <div className='min-w-0'>
+                <span className='block text-[11px] text-muted-foreground sm:inline'>
+                  En mapa:{' '}
+                </span>
+                <span className='font-semibold text-foreground tabular-nums'>
                   {mappedCount}/{plots.length}
                 </span>
               </div>
-              <div>
-                <span className='text-muted-foreground'>
-                  Superficie acumulada:{' '}
+              <div className='min-w-0'>
+                <span className='block text-[11px] text-muted-foreground sm:inline'>
+                  Superficie:{' '}
                 </span>
-                <span className='font-semibold text-foreground'>
+                <span className='font-semibold text-foreground tabular-nums'>
                   {totalAreaM2.toLocaleString('es-EC', {
                     maximumFractionDigits: 2
                   })}{' '}
@@ -190,7 +199,7 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
                       <div className='grid grid-cols-2 gap-2 pt-1 text-xs'>
                         <div>
                           <span className='text-muted-foreground'>Área: </span>
-                          <span className='font-medium'>
+                          <span className='font-medium tabular-nums'>
                             {plot.areaM2 !== null
                               ? `${plot.areaM2.toLocaleString('es-EC')} m²`
                               : plot.deedAreaM2 !== null
@@ -202,7 +211,7 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
                           <span className='text-muted-foreground'>
                             Perímetro:{' '}
                           </span>
-                          <span className='font-medium'>
+                          <span className='font-medium tabular-nums'>
                             {plot.perimeterM !== null
                               ? `${plot.perimeterM.toLocaleString('es-EC')} m`
                               : '—'}
@@ -224,7 +233,7 @@ export function MemberLandPlots({ memberId }: MemberLandPlotsProps) {
                       <Button
                         size='sm'
                         variant={plot.geometry ? 'default' : 'outline'}
-                        className='h-7 gap-1.5 text-xs'
+                        className='h-8 w-full gap-1.5 text-xs sm:h-7 sm:w-auto'
                         asChild
                       >
                         <Link

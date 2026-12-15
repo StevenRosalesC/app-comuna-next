@@ -38,6 +38,7 @@ import {
   Mail,
   FileText,
   MoreHorizontal,
+  MoreVertical,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
@@ -234,11 +235,12 @@ export function PaymentHistoryTable({ memberId }: PaymentHistoryTableProps) {
             <DateRangePicker
               date={dateRange}
               onDateChange={setDateRange}
-              className='max-w-sm'
+              className='min-w-0 flex-1 sm:max-w-sm'
             />
             <Button
               variant='outline'
               size='icon'
+              className='shrink-0'
               onClick={() => refetch()}
               disabled={isRefetching || isLoading}
             >
@@ -249,7 +251,130 @@ export function PaymentHistoryTable({ memberId }: PaymentHistoryTableProps) {
               )}
             </Button>
           </div>
-          <div className='rounded-md border'>
+
+          {/* Mobile card list */}
+          <div className='space-y-2.5 md:hidden'>
+            {isLoading ? (
+              <div className='rounded-xl border bg-card py-10 text-center text-sm text-muted-foreground'>
+                Cargando recibos...
+              </div>
+            ) : invoices.length > 0 ? (
+              invoices.map((invoice) => {
+                const detailedReceipt = getDetailedReceipt(invoice.invoiceId);
+                const isExpanded = expandedRows.has(invoice.invoiceId);
+
+                return (
+                  <Collapsible
+                    key={invoice.invoiceId}
+                    open={isExpanded}
+                    onOpenChange={() => handleRowExpansion(invoice.invoiceId)}
+                    className='rounded-xl border bg-card p-3.5 shadow-sm'
+                  >
+                    <div className='flex items-start justify-between gap-2'>
+                      <div className='min-w-0'>
+                        <p className='truncate text-sm font-semibold tabular-nums'>
+                          Factura #{invoice.invoiceId}
+                        </p>
+                        <p className='mt-0.5 text-xs text-muted-foreground tabular-nums'>
+                          ${invoice.totalAmount.toFixed(2)} •{' '}
+                          {new Date(invoice.invoiceDate).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      <div className='flex shrink-0 items-center gap-1'>
+                        {detailedReceipt &&
+                          getStatusBadge(detailedReceipt.invoiceStatus)}
+
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='icon'
+                              className='h-8 w-8'
+                              aria-label='Acciones del recibo'
+                            >
+                              <MoreVertical className='h-4 w-4' />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align='end'
+                            className='w-48 duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none'
+                          >
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setSelectedInvoiceId(invoice.invoiceId)
+                              }
+                            >
+                              <FileText className='mr-2 h-4 w-4' />
+                              Ver detalles
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                handleDownloadReceipt(invoice.invoiceId)
+                              }
+                              disabled={downloadingId !== null}
+                            >
+                              {downloadingId === invoice.invoiceId ? (
+                                <Icons.spinner className='mr-2 h-4 w-4 animate-spin' />
+                              ) : (
+                                <Download className='mr-2 h-4 w-4' />
+                              )}
+                              Descargar Recibo
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                handleResendReceipt(invoice.invoiceId)
+                              }
+                            >
+                              <Mail className='mr-2 h-4 w-4' />
+                              Reenviar por Email
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+
+                    <div className='mt-3 border-t pt-2'>
+                      <CollapsibleTrigger asChild>
+                        <button
+                          type='button'
+                          className='flex w-full items-center justify-between text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+                        >
+                          <span>
+                            {isExpanded
+                              ? 'Ocultar detalle de cuotas'
+                              : 'Ver detalle de cuotas'}
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+
+                      <CollapsibleContent>
+                        <div className='mt-2.5 overflow-hidden rounded-lg border'>
+                          <InvoiceExpandedDetails
+                            invoiceId={invoice.invoiceId}
+                            invoices={invoices}
+                          />
+                        </div>
+                      </CollapsibleContent>
+                    </div>
+                  </Collapsible>
+                );
+              })
+            ) : (
+              <div className='rounded-xl border border-dashed bg-muted/15 px-4 py-8 text-center text-xs text-muted-foreground'>
+                No hay pagos en el rango de fechas seleccionado.
+              </div>
+            )}
+          </div>
+
+          {/* Desktop table */}
+          <div className='hidden overflow-x-auto rounded-md border md:block'>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -452,9 +577,79 @@ function InvoiceExpandedDetails({
   }
 
   return (
-    <div className='space-y-3 bg-muted/30 p-4'>
-      <div className='mb-2 font-semibold'>Pagos de esta factura:</div>
-      <div className='overflow-x-auto'>
+    <div className='space-y-3 bg-muted/30 p-3 sm:p-4'>
+      <div className='text-xs font-semibold sm:text-sm'>
+        Pagos de esta factura:
+      </div>
+
+      {/* Mobile list for invoice fee payments */}
+      <div className='space-y-2 md:hidden'>
+        {invoice.invoiceFeePayments && invoice.invoiceFeePayments.length > 0 ? (
+          invoice.invoiceFeePayments.map((payment: any) => {
+            const fee = payment.memberFee;
+            const remaining = fee.amountDue - fee.amountPaid;
+            return (
+              <div
+                key={payment.invoiceFeePaymentId}
+                className='space-y-1.5 rounded-lg border bg-card p-2.5 text-xs'
+              >
+                <div className='flex items-start justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <p className='truncate font-medium'>
+                      {fee.annualFee.name} ({fee.annualFee.year})
+                    </p>
+                    {fee.annualFee.description && (
+                      <p className='truncate text-[11px] text-muted-foreground'>
+                        {fee.annualFee.description}
+                      </p>
+                    )}
+                  </div>
+                  <Badge
+                    className={`shrink-0 text-[10px] ${
+                      fee.status === 'PAID'
+                        ? 'bg-green-500'
+                        : fee.status === 'PARTIAL'
+                          ? 'bg-yellow-500'
+                          : 'bg-red-500'
+                    }`}
+                  >
+                    {fee.status === 'PAID'
+                      ? 'Pagado'
+                      : fee.status === 'PARTIAL'
+                        ? 'Parcial'
+                        : 'Pendiente'}
+                  </Badge>
+                </div>
+                <div className='grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] tabular-nums'>
+                  <div>
+                    <span className='text-muted-foreground'>Abono: </span>
+                    <span className='font-medium'>
+                      ${payment.amountPaid.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className='text-right'>
+                    <span className='text-muted-foreground'>Saldo: </span>
+                    <span className='font-medium'>
+                      {remaining > 0 ? `$${remaining.toFixed(2)}` : '$0.00'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        ) : invoice.invoiceStatus === 0 ? (
+          <p className='text-center text-xs text-muted-foreground'>
+            Esta factura ha sido anulada
+          </p>
+        ) : (
+          <p className='text-center text-xs text-muted-foreground'>
+            No hay pagos registrados en esta factura
+          </p>
+        )}
+      </div>
+
+      {/* Desktop sub-table */}
+      <div className='hidden overflow-x-auto md:block'>
         <Table>
           <TableHeader>
             <TableRow>

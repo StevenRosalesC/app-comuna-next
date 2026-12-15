@@ -179,7 +179,7 @@ export const ApproveRequirementsDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className='sm:max-w-lg'>
+        <DialogContent className='max-h-[90dvh] w-full overflow-y-auto sm:max-w-2xl'>
           <DialogHeader>
             <DialogTitle>Requisitos de membresía</DialogTitle>
             <DialogDescription>
@@ -187,15 +187,15 @@ export const ApproveRequirementsDialog = ({
             </DialogDescription>
           </DialogHeader>
 
-          <div className='space-y-4 py-2'>
+          <div className='space-y-4 py-1'>
             {/* Person Info & Progress Card */}
-            <div className='rounded-lg border bg-muted/40 p-3 space-y-2 text-xs'>
-              <div className='flex items-center justify-between'>
-                <div>
-                  <p className='font-semibold text-foreground text-sm'>
+            <div className='space-y-2.5 rounded-xl border bg-muted/30 p-3.5 text-xs'>
+              <div className='flex flex-wrap items-start justify-between gap-2'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-semibold text-foreground'>
                     {person.firstName} {person.lastName}
                   </p>
-                  <p className='text-muted-foreground'>
+                  <p className='text-muted-foreground tabular-nums'>
                     Cédula: {person.identification}
                   </p>
                 </div>
@@ -204,8 +204,8 @@ export const ApproveRequirementsDialog = ({
                     variant={pendingCount === 0 ? 'default' : 'outline'}
                     className={
                       pendingCount === 0
-                        ? 'bg-green-600 hover:bg-green-600 text-white'
-                        : 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-200'
+                        ? 'bg-green-600 text-white hover:bg-green-600'
+                        : 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
                     }
                   >
                     {pendingCount === 0
@@ -214,10 +214,22 @@ export const ApproveRequirementsDialog = ({
                   </Badge>
                 )}
               </div>
-              <div className='flex items-center justify-between pt-1 border-t text-muted-foreground'>
+
+              {totalCount > 0 && (
+                <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+                  <div
+                    className='h-full rounded-full bg-emerald-600 transition-all duration-300'
+                    style={{
+                      width: `${Math.round((approvedCount / totalCount) * 100)}%`
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className='flex items-center justify-between border-t pt-2 text-muted-foreground'>
                 <span>
                   Progreso:{' '}
-                  <strong className='text-foreground'>
+                  <strong className='text-foreground tabular-nums'>
                     {approvedCount}/{totalCount}
                   </strong>{' '}
                   aprobados
@@ -230,49 +242,49 @@ export const ApproveRequirementsDialog = ({
 
             {/* Requirements List */}
             {isLoadingRequirements ? (
-              <div className='flex flex-col items-center justify-center py-8 gap-2 text-muted-foreground'>
+              <div className='flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground'>
                 <Loader2 className='h-5 w-5 animate-spin' />
                 <span className='text-xs'>Cargando requisitos...</span>
               </div>
             ) : combinedRequirements.length > 0 ? (
-              <div className='flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1'>
+              <div className='flex max-h-[50vh] flex-col gap-2.5 overflow-y-auto pr-1'>
                 {combinedRequirements.map((req) => (
                   <div
                     key={req.requirementId}
-                    className={`flex items-center justify-between gap-3 rounded-lg border p-3 bg-card transition-colors ${
+                    className={`flex flex-col gap-2.5 rounded-xl border bg-card p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                       req.isApproved
-                        ? 'border-green-200 dark:border-green-900 bg-green-50/20'
+                        ? 'border-green-200 bg-green-50/20 dark:border-green-900'
                         : ''
                     }`}
                   >
-                    <div className='flex-1 min-w-0 space-y-1'>
-                      <div className='flex items-center gap-2'>
+                    <div className='min-w-0 flex-1 space-y-1'>
+                      <div className='flex items-start gap-2'>
                         {req.isApproved ? (
-                          <CheckCircle2 className='h-4 w-4 text-green-600 shrink-0' />
+                          <CheckCircle2 className='mt-0.5 h-4 w-4 shrink-0 text-green-600' />
                         ) : req.isRejected ? (
-                          <AlertCircle className='h-4 w-4 text-destructive shrink-0' />
+                          <AlertCircle className='mt-0.5 h-4 w-4 shrink-0 text-destructive' />
                         ) : (
-                          <Clock className='h-4 w-4 text-amber-500 shrink-0' />
+                          <Clock className='mt-0.5 h-4 w-4 shrink-0 text-amber-500' />
                         )}
-                        <p className='text-sm font-medium text-foreground truncate'>
+                        <p className='text-sm font-medium leading-snug text-foreground'>
                           {req.requirementName}
                         </p>
                       </div>
 
                       {req.requirementObservation && (
-                        <p className='text-xs text-muted-foreground pl-6'>
+                        <p className='pl-6 text-xs text-muted-foreground'>
                           {req.requirementObservation}
                         </p>
                       )}
 
                       {req.observation && (
-                        <p className='text-[11px] text-amber-700 dark:text-amber-400 pl-6'>
+                        <p className='pl-6 text-[11px] text-amber-700 dark:text-amber-400'>
                           Nota: {req.observation}
                         </p>
                       )}
 
                       {req.approvedByUser && (
-                        <p className='text-[11px] text-muted-foreground pl-6'>
+                        <p className='pl-6 text-[11px] text-muted-foreground'>
                           Aprobado por:{' '}
                           {req.approvedByUser.person?.firstName || ''}{' '}
                           {req.approvedByUser.person?.lastName || ''}
@@ -280,11 +292,11 @@ export const ApproveRequirementsDialog = ({
                       )}
                     </div>
 
-                    <div className='flex items-center gap-2 shrink-0'>
+                    <div className='flex shrink-0 items-center justify-end gap-2 sm:justify-start'>
                       {req.isApproved ? (
                         <Badge
                           variant='secondary'
-                          className='bg-green-100 text-green-800 border-green-200 text-xs py-0.5'
+                          className='border-green-200 bg-green-100 py-0.5 text-xs text-green-800'
                         >
                           Aprobado
                         </Badge>
@@ -294,7 +306,7 @@ export const ApproveRequirementsDialog = ({
                           variant='default'
                           disabled={approveMutation.isPending}
                           onClick={() => handleApproveClick(req.requirementId)}
-                          className='h-8 text-xs'
+                          className='h-8 w-full text-xs sm:w-auto'
                         >
                           Aprobar
                         </Button>
@@ -304,11 +316,11 @@ export const ApproveRequirementsDialog = ({
                 ))}
               </div>
             ) : (
-              <div className='flex flex-col items-center justify-center py-6 text-center text-muted-foreground'>
-                <p className='text-sm'>
+              <div className='flex flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 px-4 py-8 text-center text-muted-foreground'>
+                <p className='text-sm font-medium text-foreground'>
                   No hay requisitos configurados en el sistema.
                 </p>
-                <p className='text-xs text-muted-foreground mt-1'>
+                <p className='mt-1 text-xs text-muted-foreground'>
                   Puedes crear nuevos requisitos en el Panel de Administración.
                 </p>
               </div>
@@ -318,32 +330,49 @@ export const ApproveRequirementsDialog = ({
       </Dialog>
       {/* Confirmation dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
+        <DialogContent className='sm:max-w-md'>
           <DialogHeader>
             <DialogTitle>Confirmar aprobación</DialogTitle>
             <DialogDescription>
               ¿Estás seguro de aprobar este requisito?
             </DialogDescription>
           </DialogHeader>
-          <div className='my-2'>
-            <label className='mb-1 block text-sm font-medium'>
+          <div className='my-2 space-y-1.5'>
+            <label
+              htmlFor='approve-observation'
+              className='block text-sm font-medium'
+            >
               Observación (opcional)
             </label>
             <Input
+              id='approve-observation'
               value={observation}
               onChange={(e) => setObservation(e.target.value)}
               placeholder='Escribe una observación...'
             />
           </div>
           <DialogFooter>
-            <Button variant='outline' onClick={() => setConfirmOpen(false)}>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setConfirmOpen(false)}
+              disabled={approveMutation.isPending}
+            >
               Cancelar
             </Button>
             <Button
+              type='button'
               onClick={handleConfirmApprove}
               disabled={approveMutation.isPending}
             >
-              Aprobar
+              {approveMutation.isPending ? (
+                <>
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                  Aprobando...
+                </>
+              ) : (
+                'Aprobar'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

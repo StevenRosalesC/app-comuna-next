@@ -177,11 +177,27 @@ export function useBreadcrumbs() {
 
     // If no exact match, fall back to generating breadcrumbs from the path
     const segments = pathname.split('/').filter(Boolean);
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const dynamicParentLabels: Record<string, string> = {
+      collections: 'Detalle de Colecta',
+      funds: 'Detalle de Fondo',
+      members: 'Detalle de Comunero',
+      notices: 'Detalle de Noticia',
+      history: 'Detalle de Caja',
+      product: 'Detalle de Producto'
+    };
+
     return segments.map((segment, index) => {
       const path = `/${segments.slice(0, index + 1).join('/')}`;
-      const title =
-        segmentTranslations[segment] ||
-        segment.charAt(0).toUpperCase() + segment.slice(1);
+      const prevSegment = index > 0 ? segments[index - 1] : '';
+      const isDynamicId = uuidRegex.test(segment) || /^\d+$/.test(segment);
+
+      const title = isDynamicId
+        ? dynamicParentLabels[prevSegment] || 'Detalle'
+        : segmentTranslations[segment] ||
+          segment.charAt(0).toUpperCase() + segment.slice(1);
+
       return {
         title,
         link: path

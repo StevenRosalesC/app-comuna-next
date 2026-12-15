@@ -15,6 +15,13 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import {
@@ -27,10 +34,7 @@ import {
   Search,
   CheckCircle2,
   Clock,
-  Heart,
-  PiggyBank,
   User,
-  Home,
   MapPin,
   Volume2,
   Users,
@@ -38,12 +42,12 @@ import {
   Check,
   Building2,
   FileText,
-  Loader2
+  Loader2,
+  MoreVertical
 } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { collectionsService } from '@/services/collections';
 import { neighborhoodsService, Neighborhood } from '@/services/neighborhoods';
-import { getMembers } from '@/services/members';
 import { Contribution } from '@/interfaces/collections';
 import { Member } from '@/interfaces/members';
 import { PayContributionDialog } from './pay-contribution-dialog';
@@ -100,8 +104,10 @@ function normalizeContribution(c: any, defaultCollectionId: string = ''): Contri
   const collectionId = c.collectionId || c.collection_id || defaultCollectionId;
   const memberId =
     c.memberId ?? c.member_id ?? c.member?.memberId ?? c.member?.member_id ?? c.member?.id ?? null;
-  const isExternal = Boolean(c.isExternal ?? c.is_external);
   const externalDonorName = c.externalDonorName || c.external_donor_name || null;
+  const isExternal = Boolean(
+    c.isExternal ?? c.is_external ?? (memberId == null || externalDonorName)
+  );
   const amount = Number(c.amount ?? 0);
   const suggestedAmount = Number(c.suggestedAmount ?? c.suggested_amount ?? amount);
   const contributionStatus = c.contributionStatus || c.contribution_status || c.status || 'PENDING';
@@ -164,11 +170,13 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
     ValidActions.CLOSE_COLLECTION
   ) ?? true;
 
-  // Local UI filters
+  // Local UI filters & pagination
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>('');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageSize = 15;
 
   // Dialogs
   const [payDialogOpen, setPayDialogOpen] = useState(false);
@@ -198,10 +206,11 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
     }
   };
 
-  // Debounce search
+  // Debounce search & reset pagination on filter change
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
+      setPageIndex(0);
     }, 250);
     return () => clearTimeout(timer);
   }, [searchTerm]);
@@ -225,71 +234,56 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
 
   const neighborhoodsList: Neighborhood[] = neighborhoodsData?.neighborhoods || [];
 
-  // Auto-select first neighborhood by default
-  useEffect(() => {
-    if (!selectedNeighborhoodId && neighborhoodsList.length > 0) {
-      setSelectedNeighborhoodId(neighborhoodsList[0].neighborhoodId);
-    }
-  }, [neighborhoodsList, selectedNeighborhoodId]);
+  const isAllNeighborhoods = selectedNeighborhoodId === 'ALL';
 
   const activeNeighborhoodObj = useMemo(() => {
+    if (isAllNeighborhoods) return null;
     return (
       neighborhoodsList.find((n) => n.neighborhoodId === selectedNeighborhoodId) ||
-      neighborhoodsList[0] ||
       null
     );
-  }, [neighborhoodsList, selectedNeighborhoodId]);
+  }, [neighborhoodsList, selectedNeighborhoodId, isAllNeighborhoods]);
 
-  const activeNeighborhoodId = activeNeighborhoodObj?.neighborhoodId || selectedNeighborhoodId;
-  const activeNeighborhoodName = activeNeighborhoodObj?.neighborhoodName || 'Barrio Seleccionado';
+  const activeNeighborhoodId = isAllNeighborhoods
+    ? 'ALL'
+    : activeNeighborhoodObj?.neighborhoodId || selectedNeighborhoodId;
+  const activeNeighborhoodName = isAllNeighborhoods
+    ? 'Todos los barrios'
+    : activeNeighborhoodObj?.neighborhoodName || 'Barrio seleccionado';
 
-  // 1. Fetch community members for the active neighborhood
+  // Single paginated query with backend-calculated filter counts
   const {
-    data: membersData,
-    isLoading: loadingMembers,
-    refetch: refetchMembers,
-    isFetching: isFetchingMembers
+    data: contributionsResponse,
+    isLoading: loadingContributions,
+    refetch: refetchContributions,
+    isFetching: isFetchingContributions
   } = useQuery({
-    queryKey: ['community-members', activeNeighborhoodId, debouncedSearch],
-    queryFn: () =>
-      getMembers(100, 0, debouncedSearch, [], activeNeighborhoodId || undefined),
-    enabled: Boolean(activeNeighborhoodId)
-  });
-
-  // 2. Fetch contributions for the active neighborhood
-  const {
-    data: neighborhoodContributionsData,
-    isLoading: loadingNeighborhoodContribs,
-    refetch: refetchNeighborhoodContribs,
-    isFetching: isFetchingNeighborhoodContribs
-  } = useQuery({
-    queryKey: ['neighborhood-contributions', collectionId, activeNeighborhoodId, debouncedSearch, statusFilter],
+    queryKey: [
+      'collection-contributions',
+      collectionId,
+      activeNeighborhoodId,
+      debouncedSearch,
+      statusFilter,
+      pageIndex,
+      pageSize
+    ],
     queryFn: () =>
       collectionsService.getContributions(collectionId, {
-        limit: 200,
-        offset: 0,
+        limit: pageSize,
+        offset: pageIndex * pageSize,
         search: debouncedSearch || undefined,
-        neighborhoodId: statusFilter === 'EXTERNAL' ? undefined : activeNeighborhoodId || undefined,
+        neighborhoodId:
+          statusFilter === 'EXTERNAL' || isAllNeighborhoods
+            ? undefined
+            : activeNeighborhoodId || undefined,
         contributionStatus:
-          statusFilter !== 'ALL' && statusFilter !== 'EXTERNAL' ? (statusFilter as any) : undefined,
+          statusFilter !== 'ALL' && statusFilter !== 'EXTERNAL'
+            ? (statusFilter as any)
+            : undefined,
         isExternal: statusFilter === 'EXTERNAL' ? true : undefined
       }),
-    enabled: Boolean(collectionId)
-  });
-
-  // 3. Fetch all contributions of this collection (for global lookup)
-  const {
-    data: allContributionsData,
-    isLoading: loadingAllContributions,
-    refetch: refetchAllContributions
-  } = useQuery({
-    queryKey: ['all-collection-contributions', collectionId],
-    queryFn: () =>
-      collectionsService.getContributions(collectionId, {
-        limit: 500,
-        offset: 0
-      }),
-    enabled: Boolean(collectionId)
+    enabled: Boolean(collectionId),
+    placeholderData: keepPreviousData
   });
 
   // Strict closed check supporting all backend properties
@@ -304,9 +298,10 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
       collectionsService.announceContribution(contributionId),
     onMutate: (id) => setAnnouncingId(id),
     onSuccess: () => {
-      toast.success('¡Aporte anunciado públicamente por altavoz! 📢');
-      queryClient.invalidateQueries({ queryKey: ['neighborhood-contributions', collectionId] });
-      queryClient.invalidateQueries({ queryKey: ['all-collection-contributions', collectionId] });
+      toast.success('Aporte anunciado públicamente por altavoz');
+      queryClient.invalidateQueries({
+        queryKey: ['collection-contributions', collectionId]
+      });
       queryClient.invalidateQueries({ queryKey: ['collection', collectionId] });
     },
     onError: (err: any) => {
@@ -319,151 +314,29 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
 
   const handleRefreshAll = () => {
     refetchCollection();
-    refetchNeighborhoodContribs();
-    refetchAllContributions();
-    refetchMembers();
+    refetchContributions();
   };
 
-  // Combine and normalize all known contributions
-  const allKnownContributions = useMemo<Contribution[]>(() => {
-    const listA = allContributionsData?.data || [];
-    const listB = neighborhoodContributionsData?.data || [];
-    const map = new Map<string, Contribution>();
-
-    [...listA, ...listB].forEach((raw) => {
-      if (!raw) return;
-      const c = normalizeContribution(raw, collectionId);
-      if (c.contributionId) {
-        map.set(c.contributionId, c);
-      }
-    });
-
-    return Array.from(map.values());
-  }, [allContributionsData, neighborhoodContributionsData, collectionId]);
-
-  // Fast contribution lookup index by multiple identifiers
-  const contribsMap = useMemo(() => {
-    const map = new Map<string, Contribution>();
-
-    allKnownContributions.forEach((c) => {
-      if (!c || !c.contributionId) return;
-
-      // Contribution UUID
-      map.set(c.contributionId, c);
-      map.set(c.contributionId.toLowerCase(), c);
-
-      // Member ID
-      if (c.memberId != null) {
-        map.set(`m_${c.memberId}`, c);
-        map.set(String(c.memberId), c);
-      }
-
-      // Identification (Cédula)
-      const idClean = c.member?.person?.identification?.trim();
-      if (idClean) {
-        map.set(`id_${idClean}`, c);
-        map.set(idClean, c);
-        const digitsOnly = idClean.replace(/\D/g, '');
-        if (digitsOnly) map.set(digitsOnly, c);
-      }
-
-      // Person ID
-      const pId = c.member?.person?.personId;
-      if (pId) {
-        map.set(`p_${pId}`, c);
-        map.set(String(pId), c);
-      }
-
-      // Names
-      const p = c.member?.person;
-      if (p?.firstName && p?.lastName) {
-        const nameA = `${p.firstName} ${p.lastName}`.toLowerCase().trim();
-        const nameB = `${p.lastName} ${p.firstName}`.toLowerCase().trim();
-        map.set(`name_${nameA}`, c);
-        map.set(`name_${nameB}`, c);
-      }
-    });
-
-    return map;
-  }, [allKnownContributions]);
+  const normalizedContributions = useMemo<Contribution[]>(() => {
+    const rawList = contributionsResponse?.data || [];
+    return rawList.map((raw) => normalizeContribution(raw, collectionId));
+  }, [contributionsResponse?.data, collectionId]);
 
   const handlePayClick = (item: UnifiedComuneroItem) => {
     if (isClosed) {
-      toast.error('Esta colecta ya se encuentra cerrada y liquidada. No se admiten nuevos pagos.');
+      toast.error(
+        'Esta colecta ya se encuentra cerrada y liquidada. No se admiten nuevos pagos.'
+      );
       return;
     }
 
-    // 1. Direct rawContribution
     if (item.rawContribution?.contributionId) {
       setSelectedContribution(item.rawContribution);
       setPayDialogOpen(true);
       return;
     }
 
-    // 2. Direct contributionId in index
-    if (item.contributionId && contribsMap.has(item.contributionId)) {
-      setSelectedContribution(contribsMap.get(item.contributionId)!);
-      setPayDialogOpen(true);
-      return;
-    }
-
-    // 3. Lookup by memberId
-    if (item.memberId) {
-      const byMember = contribsMap.get(`m_${item.memberId}`) || contribsMap.get(String(item.memberId));
-      if (byMember?.contributionId) {
-        setSelectedContribution(byMember);
-        setPayDialogOpen(true);
-        return;
-      }
-    }
-
-    // 4. Lookup by identification
-    if (item.identification && item.identification !== 'S/N') {
-      const idClean = item.identification.trim();
-      const byId = contribsMap.get(`id_${idClean}`) || contribsMap.get(idClean);
-      if (byId?.contributionId) {
-        setSelectedContribution(byId);
-        setPayDialogOpen(true);
-        return;
-      }
-    }
-
-    // 5. Lookup by full name in allKnownContributions
-    if (item.fullName) {
-      const targetName = item.fullName.toLowerCase().trim();
-      const byName = allKnownContributions.find((c) => {
-        const p = c.member?.person;
-        if (!p) return false;
-        const n1 = `${p.firstName || ''} ${p.lastName || ''}`.toLowerCase().trim();
-        const n2 = `${p.lastName || ''} ${p.firstName || ''}`.toLowerCase().trim();
-        return n1 === targetName || n2 === targetName;
-      });
-      if (byName?.contributionId) {
-        setSelectedContribution(byName);
-        setPayDialogOpen(true);
-        return;
-      }
-    }
-
-    // 6. Guaranteed Fallback
-    const synth: Contribution = {
-      contributionId: item.contributionId || `temp-${item.memberId || Date.now()}`,
-      collectionId: collectionId,
-      memberId: item.memberId,
-      isExternal: false,
-      amount: item.suggestedAmount,
-      suggestedAmount: item.suggestedAmount,
-      contributionStatus: 'PENDING',
-      discountType: item.isSenior ? 'SENIOR' : item.isDisability ? 'DISABILITY' : 'NONE',
-      discountPercentage: item.isSenior || item.isDisability ? 50 : 0,
-      member: item.member || (item.person ? {
-        memberId: String(item.memberId || ''),
-        houseNumber: item.houseNumber,
-        person: item.person
-      } : undefined)
-    };
-    setSelectedContribution(synth);
-    setPayDialogOpen(true);
+    toast.error('No se encontró el registro de aporte para este socio');
   };
 
   const handleAnnounceClick = (contributionId: string) => {
@@ -474,28 +347,13 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
     announceMutation.mutate(contributionId);
   };
 
-  // Build unified items from members
-  const unifiedComuneros = useMemo<UnifiedComuneroItem[]>(() => {
-    const rawMembers = membersData?.data || [];
+  // Map paginated backend contributions to display items
+  const filteredComuneros = useMemo<UnifiedComuneroItem[]>(() => {
     const baseAmount = Number(collection?.baseAmount || 5.0);
 
-    const isBeneficiaryMember = (m: Member) => {
-      if (!collection) return false;
-      if (collection.beneficiaryMemberId && String(collection.beneficiaryMemberId) === String(m.memberId)) {
-        return true;
-      }
-      if (collection.beneficiaryName && m.person) {
-        const fullName = `${m.person.firstName || ''} ${m.person.lastName || ''}`.toLowerCase().trim();
-        if (fullName === collection.beneficiaryName.toLowerCase().trim()) return true;
-      }
-      return false;
-    };
-
-    // If on EXTERNAL tab, show external voluntary donors
-    if (statusFilter === 'EXTERNAL') {
-      return allKnownContributions
-        .filter((c) => c.isExternal)
-        .map((c) => ({
+    return normalizedContributions.map((c) => {
+      if (c.isExternal) {
+        return {
           key: `ext-${c.contributionId}`,
           isExternal: true,
           memberId: null,
@@ -518,82 +376,77 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
           paidAt: c.paidAt,
           announcedAt: c.announcedAt,
           rawContribution: c
-        }));
-    }
+        };
+      }
 
-    // Process members of active neighborhood
-    return rawMembers.map((m) => {
-      const personId = (m.person as any)?.personId || (m.person as any)?.id;
-      const idClean = m.person?.identification ? String(m.person.identification).trim() : '';
-      const nameKey = m.person ? `${m.person.firstName || ''} ${m.person.lastName || ''}`.toLowerCase().trim() : '';
-      const revNameKey = m.person ? `${m.person.lastName || ''} ${m.person.firstName || ''}`.toLowerCase().trim() : '';
+      const m = c.member as Member | undefined;
+      const p = m?.person;
+      const isBeneficiary = Boolean(
+        collection?.beneficiaryMemberId &&
+          c.memberId &&
+          String(collection.beneficiaryMemberId) === String(c.memberId)
+      );
+      const isSenior =
+        c.discountType === 'SENIOR' || isSeniorCitizen(p?.birthDate);
+      const isDisability =
+        c.discountType === 'DISABILITY' || Boolean(p?.hasDisability);
+      const hasDiscount =
+        isSenior || isDisability || (c.discountPercentage || 0) > 0;
+      const suggestedAmount =
+        c.suggestedAmount || (hasDiscount ? baseAmount * 0.5 : baseAmount);
 
-      const existing =
-        (m.memberId != null ? contribsMap.get(`m_${m.memberId}`) || contribsMap.get(String(m.memberId)) : undefined) ||
-        (personId ? contribsMap.get(`p_${personId}`) || contribsMap.get(String(personId)) : undefined) ||
-        (idClean ? contribsMap.get(`id_${idClean}`) || contribsMap.get(idClean) || contribsMap.get(idClean.replace(/\D/g, '')) : undefined) ||
-        (nameKey ? contribsMap.get(`name_${nameKey}`) : undefined) ||
-        (revNameKey ? contribsMap.get(`name_${revNameKey}`) : undefined);
-
-      const beneficiary = isBeneficiaryMember(m);
-      const isSenior = isSeniorCitizen(m.person?.birthDate) || existing?.discountType === 'SENIOR';
-      const isDisability = Boolean(m.person?.hasDisability) || existing?.discountType === 'DISABILITY';
-      const hasDiscount = isSenior || isDisability || (existing?.discountPercentage || 0) > 0;
-      const suggestedAmount = hasDiscount ? baseAmount * 0.5 : baseAmount;
-
-      const status: 'PENDING' | 'PAID' | 'ANNOUNCED' | 'EXONERATED' = beneficiary
-        ? 'EXONERATED'
-        : existing?.contributionStatus || 'PENDING';
-
-      const realContributionId = existing?.contributionId || '';
+      const memberNeighborhoodId = (p as any)?.neighborhoodId || '';
+      const memberNeighborhoodName =
+        (p as any)?.neighborhood?.neighborhoodName ||
+        neighborhoodsList.find((n) => n.neighborhoodId === memberNeighborhoodId)
+          ?.neighborhoodName ||
+        (isAllNeighborhoods ? 'Sin barrio' : activeNeighborhoodName);
 
       return {
-        key: `member-${m.memberId}`,
+        key: `contrib-${c.contributionId}`,
         isExternal: false,
-        memberId: String(m.memberId),
-        contributionId: realContributionId,
-        hasExistingContribution: Boolean(existing && realContributionId),
-        member: m,
-        person: m.person,
-        fullName: `${m.person?.lastName || ''} ${m.person?.firstName || ''}`.trim() || 'Comunero Registrado',
-        identification: m.person?.identification || 'S/N',
-        houseNumber: m.houseNumber || 'S/N',
-        neighborhoodName: activeNeighborhoodName,
-        neighborhoodId: activeNeighborhoodId,
+        memberId: c.memberId ? String(c.memberId) : null,
+        contributionId: c.contributionId,
+        hasExistingContribution: true,
+        member: m || null,
+        person: p || null,
+        fullName:
+          `${p?.lastName || ''} ${p?.firstName || ''}`.trim() ||
+          'Comunero Registrado',
+        identification: p?.identification || 'S/N',
+        houseNumber: m?.houseNumber || 'S/N',
+        neighborhoodName: memberNeighborhoodName,
+        neighborhoodId: memberNeighborhoodId || activeNeighborhoodId,
         isSenior,
         isDisability,
-        isBeneficiary: beneficiary,
+        isBeneficiary,
         suggestedAmount,
-        paidAmount: existing ? Number(existing.amount) : suggestedAmount,
-        contributionStatus: status,
-        notes: existing?.notes || '',
-        paidAt: existing?.paidAt,
-        announcedAt: existing?.announcedAt,
-        rawContribution: existing || null
+        paidAmount: Number(c.amount ?? suggestedAmount),
+        contributionStatus: (c.contributionStatus as any) || 'PENDING',
+        notes: c.notes || '',
+        paidAt: c.paidAt,
+        announcedAt: c.announcedAt,
+        rawContribution: c
       };
     });
-  }, [membersData, allKnownContributions, contribsMap, collection, activeNeighborhoodName, activeNeighborhoodId, statusFilter]);
+  }, [
+    normalizedContributions,
+    collection,
+    neighborhoodsList,
+    isAllNeighborhoods,
+    activeNeighborhoodName,
+    activeNeighborhoodId
+  ]);
 
-  // Filtered by status
-  const filteredComuneros = useMemo(() => {
-    return unifiedComuneros.filter((item) => {
-      if (statusFilter === 'PENDING' && item.contributionStatus !== 'PENDING') return false;
-      if (statusFilter === 'PAID' && item.contributionStatus !== 'PAID') return false;
-      if (statusFilter === 'ANNOUNCED' && item.contributionStatus !== 'ANNOUNCED') return false;
-      return true;
-    });
-  }, [unifiedComuneros, statusFilter]);
-
-  // Counts for the active neighborhood
-  const counts = useMemo(() => {
-    const total = unifiedComuneros.length;
-    const pending = unifiedComuneros.filter((i) => i.contributionStatus === 'PENDING').length;
-    const paid = unifiedComuneros.filter((i) => i.contributionStatus === 'PAID').length;
-    const announced = unifiedComuneros.filter((i) => i.contributionStatus === 'ANNOUNCED').length;
-    const externalCount = allKnownContributions.filter((c) => c.isExternal).length;
-
-    return { total, pending, paid, announced, external: externalCount };
-  }, [unifiedComuneros, allKnownContributions]);
+  const counts = contributionsResponse?.counts ?? {
+    total: 0,
+    pending: 0,
+    paid: 0,
+    announced: 0,
+    external: 0
+  };
+  const totalFilteredCount = contributionsResponse?.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalFilteredCount / pageSize));
 
   // Summary figures from the collection summary endpoint
   const summary = collection?.summary || {
@@ -640,67 +493,165 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
     }
   };
 
-  const isLoading =
-    loadingCollection ||
-    loadingNeighborhoods ||
-    loadingMembers ||
-    loadingNeighborhoodContribs ||
-    loadingAllContributions;
+  const isLoading = loadingCollection || loadingNeighborhoods || loadingContributions;
+
+  const retentionPct = Number(collection?.fundRetentionPercentage ?? 10);
+  const collectedAmount = Number(summary.totalCollected || 0);
+  const expectedAmount = Number(summary.totalExpected || 0);
+  const progressPct =
+    expectedAmount > 0
+      ? Math.min(100, Math.round((collectedAmount / expectedAmount) * 100))
+      : 0;
 
   return (
     <PageContainer scrollable>
-      <div className='space-y-4 sm:space-y-6 pb-12 w-full max-w-full min-w-0'>
-        {/* Top Header Card */}
-        <div className='rounded-2xl border bg-card p-3.5 sm:p-5 shadow-xs space-y-3.5 w-full min-w-0'>
-          <div className='flex items-start sm:items-center gap-3 min-w-0'>
-            <Button variant='outline' size='icon' asChild className='h-9 w-9 shrink-0 mt-0.5 sm:mt-0'>
-              <Link href='/dashboard/collections'>
-                <ArrowLeft className='h-4 w-4' />
-              </Link>
-            </Button>
-            <div className='min-w-0 flex-1 space-y-1'>
-              <div className='flex items-center gap-2 flex-wrap'>
-                <h1 className='text-lg sm:text-2xl font-bold tracking-tight text-foreground break-words'>
-                  {collection?.title || 'Panel de Recaudación'}
-                </h1>
-                {getReasonBadge(collection?.reasonType)}
-                {isClosed ? (
-                  <Badge variant='secondary' className='bg-slate-500/15 text-slate-700 dark:text-slate-300 text-xs shrink-0 font-bold border border-slate-500/30 gap-1'>
-                    <Lock className='h-3 w-3' /> Cerrada & Liquidada
-                  </Badge>
-                ) : (
-                  <Badge className='bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 animate-pulse text-xs shrink-0'>
-                    En Vivo 📢
-                  </Badge>
-                )}
+      <div className='w-full max-w-full min-w-0 space-y-4 pb-12 sm:space-y-5'>
+        {/* Top Header */}
+        <div className='w-full min-w-0 space-y-3 rounded-xl border bg-card p-3.5 sm:p-5'>
+          <div className='flex items-start justify-between gap-2.5 min-w-0'>
+            <div className='flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3'>
+              <Button
+                variant='outline'
+                size='icon'
+                asChild
+                className='mt-0.5 h-8 w-8 shrink-0 sm:h-9 sm:w-9'
+                aria-label='Volver a colectas'
+              >
+                <Link href='/dashboard/collections'>
+                  <ArrowLeft className='h-4 w-4' />
+                </Link>
+              </Button>
+              <div className='min-w-0 flex-1 space-y-1.5'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <h1 className='break-words text-base font-bold tracking-tight text-foreground sm:text-2xl'>
+                    {collection?.title || 'Panel de Recaudación'}
+                  </h1>
+                  {getReasonBadge(collection?.reasonType)}
+                  {isClosed ? (
+                    <Badge
+                      variant='secondary'
+                      className='shrink-0 gap-1 border text-xs font-medium'
+                    >
+                      <Lock className='h-3 w-3' /> Cerrada
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant='outline'
+                      className='shrink-0 gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-xs font-medium text-emerald-700 dark:text-emerald-300'
+                    >
+                      <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                      En vivo
+                    </Badge>
+                  )}
+                </div>
+                <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground'>
+                  <span>
+                    Beneficiario:{' '}
+                    <span className='font-medium text-foreground'>
+                      {collection?.beneficiaryName}
+                    </span>
+                    {collection?.beneficiaryRelation
+                      ? ` (${collection.beneficiaryRelation})`
+                      : ''}
+                  </span>
+                  <span className='tabular-nums'>
+                    Cuota:{' '}
+                    <strong className='text-foreground'>
+                      ${Number(collection?.baseAmount || 5).toFixed(2)}
+                    </strong>
+                  </span>
+                  <span className='tabular-nums'>
+                    Retención:{' '}
+                    <strong className='text-foreground'>{retentionPct}%</strong>
+                  </span>
+                </div>
               </div>
-              <p className='text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1'>
-                <span>
-                  Beneficiario:{' '}
-                  <span className='font-semibold text-foreground'>
-                    {collection?.beneficiaryName}
-                  </span>{' '}
-                  {collection?.beneficiaryRelation && `(${collection.beneficiaryRelation})`}
-                </span>
-                <span>•</span>
-                <span>Cuota: <strong>${Number(collection?.baseAmount || 5).toFixed(2)}</strong></span>
-                <span>•</span>
-                <span>Retención: <strong>{collection?.fundRetentionPercentage || 10}%</strong></span>
-              </p>
+            </div>
+
+            {/* Mobile actions menu */}
+            <div className='flex shrink-0 items-center gap-1.5 sm:hidden'>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='icon'
+                    className='h-8 w-8'
+                    aria-label='Más acciones'
+                  >
+                    <MoreVertical className='h-4 w-4' />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align='end' className='w-52'>
+                  {!isClosed && canPay && (
+                    <DropdownMenuItem
+                      onClick={() => setExternalDialogOpen(true)}
+                    >
+                      <UserPlus className='mr-2 h-4 w-4' />
+                      Aporte no socio / externo
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    onClick={handleRefreshAll}
+                    disabled={isFetchingContributions}
+                  >
+                    <RefreshCw className='mr-2 h-4 w-4' />
+                    Actualizar datos
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={handleExportPdf}
+                    disabled={isExportingPdf}
+                  >
+                    <FileText className='mr-2 h-4 w-4' />
+                    {isExportingPdf ? 'Descargando PDF...' : 'Descargar Acta PDF'}
+                  </DropdownMenuItem>
+                  {!isClosed && canClose && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => setCloseDialogOpen(true)}
+                        className='text-amber-700 focus:text-amber-700 dark:text-amber-400'
+                      >
+                        <Lock className='mr-2 h-4 w-4' />
+                        Cerrar y liquidar
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
-          {/* Action Buttons Toolbar */}
-          <div className='flex items-center justify-between gap-2 pt-2 border-t w-full flex-wrap sm:flex-nowrap'>
-            <div className='flex items-center gap-2 flex-wrap w-full sm:w-auto'>
+          {!isClosed && canPay && (
+            <div className='sm:hidden'>
               <Button
+                type='button'
                 variant='outline'
                 size='sm'
-                onClick={handleRefreshAll}
-                disabled={isFetchingNeighborhoodContribs || isFetchingMembers}
-                className='h-9 text-xs flex-1 sm:flex-none'
+                onClick={() => setExternalDialogOpen(true)}
+                className='h-8 w-full gap-1.5 text-xs'
               >
-                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isFetchingNeighborhoodContribs || isFetchingMembers ? 'animate-spin' : ''}`} />
+                <UserPlus className='h-3.5 w-3.5' />
+                Registrar aporte no socio / externo
+              </Button>
+            </div>
+          )}
+
+          {/* Desktop toolbar */}
+          <div className='hidden items-center justify-between gap-2 border-t pt-3 sm:flex'>
+            <div className='flex items-center gap-2'>
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={handleRefreshAll}
+                disabled={isFetchingContributions}
+                className='h-8 text-xs text-muted-foreground hover:text-foreground'
+              >
+                <RefreshCw
+                  className={`mr-1.5 h-3.5 w-3.5 ${
+                    isFetchingContributions ? 'animate-spin' : ''
+                  }`}
+                />
                 Actualizar
               </Button>
 
@@ -709,7 +660,7 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
                 size='sm'
                 onClick={handleExportPdf}
                 disabled={isExportingPdf}
-                className='h-9 text-xs flex-1 sm:flex-none border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 font-semibold'
+                className='h-8 text-xs'
               >
                 {isExportingPdf ? (
                   <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
@@ -718,16 +669,18 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
                 )}
                 Descargar Acta PDF
               </Button>
+            </div>
 
+            <div className='flex items-center gap-2'>
               {!isClosed && canPay && (
                 <Button
                   variant='outline'
                   size='sm'
                   onClick={() => setExternalDialogOpen(true)}
-                  className='h-9 text-xs flex-1 sm:flex-none border-purple-500/30 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 font-semibold'
+                  className='h-8 text-xs'
                 >
                   <UserPlus className='mr-1.5 h-3.5 w-3.5' />
-                  + Aporte Ext.
+                  Aporte no socio / externo
                 </Button>
               )}
 
@@ -735,126 +688,131 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
                 <Button
                   size='sm'
                   onClick={() => setCloseDialogOpen(true)}
-                  className='h-9 text-xs w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-medium'
+                  className='h-8 text-xs font-medium'
                 >
                   <Lock className='mr-1.5 h-3.5 w-3.5' />
-                  Cerrar y Liquidar
+                  Cerrar y liquidar
                 </Button>
               )}
-            </div>
 
-            {isClosed && (
-              <div className='flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl font-medium'>
-                <Lock className='h-3.5 w-3.5 text-amber-600 shrink-0' />
-                <span>Colecta cerrada • No se aceptan nuevos cobros</span>
+              {isClosed && (
+                <div className='flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground'>
+                  <Lock className='h-3.5 w-3.5 shrink-0' />
+                  <span>Colecta cerrada • No se aceptan nuevos cobros</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {isClosed && (
+            <div className='flex items-center gap-1.5 rounded-lg border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground sm:hidden'>
+              <Lock className='h-3.5 w-3.5 shrink-0' />
+              <span>Colecta cerrada • No se aceptan nuevos cobros</span>
+            </div>
+          )}
+        </div>
+
+        {/* Typographic KPI Strip (flat surface, 1px dividers, tabular numbers) */}
+        <div className='grid w-full min-w-0 grid-cols-2 divide-y rounded-xl border bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0'>
+          {/* 1. Recaudado */}
+          <div className='min-w-0 space-y-1.5 border-r p-3.5 sm:p-4 lg:border-r-0'>
+            <div className='flex items-center justify-between gap-2'>
+              <span className='truncate text-xs font-medium text-muted-foreground'>
+                Recaudado
+              </span>
+              <span className='text-[11px] font-medium text-emerald-600 tabular-nums dark:text-emerald-400'>
+                {progressPct}%
+              </span>
+            </div>
+            <p className='truncate text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              ${collectedAmount.toFixed(2)}
+            </p>
+            <div className='space-y-1'>
+              <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+                <div
+                  className='h-full rounded-full bg-emerald-600 transition-all duration-300'
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
-            )}
+              <p className='truncate text-[11px] text-muted-foreground tabular-nums'>
+                Meta: ${expectedAmount.toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          {/* 2. Para la familia */}
+          <div className='min-w-0 space-y-1.5 p-3.5 sm:p-4'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Para familia
+            </span>
+            <p className='truncate text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              ${Number(summary.netForBeneficiary || 0).toFixed(2)}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground tabular-nums'>
+              {100 - retentionPct}% neto directo
+            </p>
+          </div>
+
+          {/* 3. Fondo comunal */}
+          <div className='min-w-0 space-y-1.5 border-r p-3.5 sm:p-4 lg:border-r-0'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Fondo comunal
+            </span>
+            <p className='truncate text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              ${Number(summary.retainedForFund || 0).toFixed(2)}
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground tabular-nums'>
+              {retentionPct}% retención
+            </p>
+          </div>
+
+          {/* 4. Avance general */}
+          <div className='min-w-0 space-y-1.5 p-3.5 sm:p-4'>
+            <span className='block truncate text-xs font-medium text-muted-foreground'>
+              Avance de socios
+            </span>
+            <p className='truncate text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl'>
+              {Number(summary.countPaid || 0) + Number(summary.countAnnounced || 0)}
+              <span className='text-sm font-medium text-muted-foreground'>
+                {' '}
+                / {summary.countTotal || 0}
+              </span>
+            </p>
+            <p className='truncate text-[11px] text-muted-foreground tabular-nums'>
+              {Number(summary.countPending || 0)} pendientes por cobrar
+            </p>
           </div>
         </div>
 
-        {/* 4 Financial KPI Summary Cards (2x2 on mobile, 4 in a row on desktop) */}
-        <div className='grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full min-w-0'>
-          {/* Card 1: Total Recaudado */}
-          <Card className='border-emerald-500/30 bg-emerald-500/5 shadow-xs p-3 sm:p-4 min-w-0 overflow-hidden'>
-            <div className='flex items-center justify-between gap-1'>
-              <span className='text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground truncate'>
-                Recaudado
-              </span>
-              <div className='flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0'>
-                <DollarSign className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-              </div>
-            </div>
-            <div className='mt-1.5 text-base sm:text-2xl lg:text-3xl font-black text-emerald-600 dark:text-emerald-400 truncate'>
-              ${Number(summary.totalCollected || 0).toFixed(2)}
-            </div>
-            <p className='text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate'>
-              Meta: ${Number(summary.totalExpected || 0).toFixed(2)}
-            </p>
-          </Card>
-
-          {/* Card 2: Para la Familia */}
-          <Card className='border-rose-500/30 bg-rose-500/5 shadow-xs p-3 sm:p-4 min-w-0 overflow-hidden'>
-            <div className='flex items-center justify-between gap-1'>
-              <span className='text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground truncate'>
-                Para Familia
-              </span>
-              <div className='flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0'>
-                <Heart className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-              </div>
-            </div>
-            <div className='mt-1.5 text-base sm:text-2xl lg:text-3xl font-black text-rose-600 dark:text-rose-400 truncate'>
-              ${Number(summary.netForBeneficiary || 0).toFixed(2)}
-            </div>
-            <p className='text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate'>
-              {100 - (collection?.fundRetentionPercentage || 10)}% neto directo
-            </p>
-          </Card>
-
-          {/* Card 3: Para Fondo Común */}
-          <Card className='border-blue-500/30 bg-blue-500/5 shadow-xs p-3 sm:p-4 min-w-0 overflow-hidden'>
-            <div className='flex items-center justify-between gap-1'>
-              <span className='text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground truncate'>
-                Fondo Comunal
-              </span>
-              <div className='flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400 shrink-0'>
-                <PiggyBank className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-              </div>
-            </div>
-            <div className='mt-1.5 text-base sm:text-2xl lg:text-3xl font-black text-blue-600 dark:text-blue-400 truncate'>
-              ${Number(summary.retainedForFund || 0).toFixed(2)}
-            </div>
-            <p className='text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate'>
-              {collection?.fundRetentionPercentage || 10}% retención
-            </p>
-          </Card>
-
-          {/* Card 4: Avance General */}
-          <Card className='shadow-xs p-3 sm:p-4 min-w-0 overflow-hidden'>
-            <div className='flex items-center justify-between gap-1'>
-              <span className='text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground truncate'>
-                Avance General
-              </span>
-              <div className='flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0'>
-                <Users className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
-              </div>
-            </div>
-            <div className='mt-1.5 flex items-center gap-1 text-xs sm:text-sm font-bold truncate'>
-              <span className='text-emerald-600'>{Number(summary.countPaid || 0) + Number(summary.countAnnounced || 0)} Pag.</span>
-              <span>•</span>
-              <span className='text-amber-600'>{Number(summary.countPending || 0)} Pend.</span>
-            </div>
-            <p className='text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 truncate'>
-              Total: {summary.countTotal || 0} socios
-            </p>
-          </Card>
-        </div>
-
         {/* Search & Barrio Selector Bar */}
-        <div className='rounded-2xl border bg-card p-3.5 sm:p-4 space-y-3 shadow-xs w-full min-w-0 overflow-hidden'>
-          {/* Main search and dropdown row */}
-          <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full min-w-0'>
-            {/* Live Search Input */}
-            <div className='relative flex-1 min-w-0'>
-              <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground' />
+        <div className='w-full min-w-0 space-y-3 overflow-hidden rounded-xl border bg-card p-3.5 sm:p-4'>
+          <div className='flex w-full min-w-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:gap-3'>
+            <div className='relative min-w-0 flex-1'>
+              <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
               <Input
                 placeholder={`Buscar en ${activeNeighborhoodName}...`}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className='pl-9 h-10 text-xs sm:text-sm font-medium rounded-xl w-full'
+                className='h-9 w-full pl-9 text-xs sm:text-sm'
               />
             </div>
 
-            {/* Neighborhood Filter Dropdown */}
-            <div className='w-full sm:w-60 shrink-0'>
+            <div className='w-full shrink-0 sm:w-60'>
               <Select
                 value={activeNeighborhoodId}
-                onValueChange={setSelectedNeighborhoodId}
+                onValueChange={(value) => {
+                  setSelectedNeighborhoodId(value);
+                  setPageIndex(0);
+                }}
               >
-                <SelectTrigger className='h-10 text-xs font-semibold rounded-xl w-full'>
-                  <Building2 className='h-3.5 w-3.5 mr-2 text-primary shrink-0' />
-                  <SelectValue placeholder='Seleccionar Barrio' />
+                <SelectTrigger className='h-9 w-full justify-between text-xs font-medium'>
+                  <div className='flex min-w-0 items-center gap-2'>
+                    <Building2 className='h-3.5 w-3.5 shrink-0 text-muted-foreground' />
+                    <SelectValue placeholder='Seleccionar Barrio' />
+                  </div>
                 </SelectTrigger>
-                <SelectContent className='rounded-xl'>
+                <SelectContent>
+                  <SelectItem value='ALL'>Todos los barrios</SelectItem>
                   {neighborhoodsList.map((n) => (
                     <SelectItem key={n.neighborhoodId} value={n.neighborhoodId}>
                       {n.neighborhoodName}
@@ -866,24 +824,27 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
           </div>
 
           {/* Status Filter Chips */}
-          <div className='flex flex-wrap items-center gap-1.5 pt-1 border-t w-full min-w-0'>
+          <div className='flex w-full min-w-0 flex-wrap items-center gap-1.5 border-t pt-2.5'>
             {[
               { id: 'ALL', label: `Todos (${counts.total})` },
-              { id: 'PENDING', label: `Pendientes (${counts.pending})`, color: 'text-amber-700 dark:text-amber-300' },
-              { id: 'PAID', label: `Por Anunciar (${counts.paid})`, color: 'text-emerald-700 dark:text-emerald-300' },
-              { id: 'ANNOUNCED', label: `Anunciados (${counts.announced})`, color: 'text-blue-700 dark:text-blue-300' },
-              { id: 'EXTERNAL', label: `Donantes Ext. (${counts.external})`, color: 'text-purple-700 dark:text-purple-300' },
+              { id: 'PENDING', label: `Pendientes (${counts.pending})` },
+              { id: 'PAID', label: `Por anunciar (${counts.paid})` },
+              { id: 'ANNOUNCED', label: `Anunciados (${counts.announced})` },
+              { id: 'EXTERNAL', label: `Externos (${counts.external})` }
             ].map((tab) => {
               const isSelected = statusFilter === tab.id;
               return (
                 <button
                   key={tab.id}
                   type='button'
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-all ${
+                  onClick={() => {
+                    setStatusFilter(tab.id);
+                    setPageIndex(0);
+                  }}
+                  className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     isSelected
-                      ? 'bg-primary text-primary-foreground font-bold shadow-xs'
-                      : 'bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground'
+                      ? 'bg-foreground text-background'
+                      : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
                   {tab.label}
@@ -913,35 +874,10 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
             </p>
           </div>
         ) : (
-          <div className='rounded-2xl border bg-card overflow-hidden shadow-xs w-full min-w-0'>
-            {/* Barrio Header Bar */}
-            <div className='p-3.5 sm:p-4 bg-muted/20 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2 w-full'>
-              <div className='flex items-center gap-2.5 min-w-0'>
-                <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold text-xs shrink-0'>
-                  <Building2 className='h-4 w-4' />
-                </div>
-                <div className='min-w-0'>
-                  <h3 className='font-bold text-xs sm:text-sm text-foreground flex items-center gap-2 truncate'>
-                    <span>{statusFilter === 'EXTERNAL' ? 'Donantes Externos Voluntarios' : activeNeighborhoodName}</span>
-                    <Badge variant='outline' className='text-[11px] font-semibold shrink-0'>
-                      {filteredComuneros.length} socio{filteredComuneros.length !== 1 ? 's' : ''}
-                    </Badge>
-                  </h3>
-                </div>
-              </div>
-
-              <div className='flex items-center gap-2 text-xs font-medium shrink-0'>
-                <Badge className='bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 text-[10px] sm:text-[11px]'>
-                  {filteredComuneros.filter((i) => i.contributionStatus === 'PAID' || i.contributionStatus === 'ANNOUNCED').length} Pagados
-                </Badge>
-                <Badge variant='secondary' className='bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20 text-[10px] sm:text-[11px]'>
-                  {filteredComuneros.filter((i) => i.contributionStatus === 'PENDING').length} Pendientes
-                </Badge>
-              </div>
-            </div>
-
+          <>
+          <div className='w-full min-w-0 overflow-hidden rounded-xl border bg-card'>
             {/* List of Comuneros with Mobile Card and Desktop Row Layout */}
-            <div className='divide-y w-full min-w-0'>
+            <div className='w-full min-w-0 divide-y'>
               {filteredComuneros.map((item) => {
                 const isPending = item.contributionStatus === 'PENDING';
                 const isPaid = item.contributionStatus === 'PAID';
@@ -952,217 +888,149 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
                 return (
                   <div
                     key={item.key}
-                    className={`p-3.5 sm:p-4 transition-colors w-full min-w-0 space-y-2.5 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4 ${
-                      isPending
-                        ? 'hover:bg-amber-500/5 bg-background'
-                        : isPaid
-                        ? 'bg-emerald-500/5 hover:bg-emerald-500/10'
-                        : isExonerated
-                        ? 'bg-amber-500/10 hover:bg-amber-500/15'
-                        : 'hover:bg-muted/40 bg-background'
+                    className={`w-full min-w-0 space-y-2.5 p-3.5 transition-colors sm:px-4 sm:py-3 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 ${
+                      isPaid
+                        ? 'bg-emerald-500/[0.03] hover:bg-emerald-500/[0.06]'
+                        : 'bg-background hover:bg-muted/30'
                     }`}
                   >
-                    {/* Comunero Identity & Details */}
-                    <div className='flex items-start gap-3 min-w-0 flex-1'>
-                      <div
-                        className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl font-bold text-xs sm:text-sm shadow-xs ${
-                          item.isExternal
-                            ? 'bg-purple-500/10 text-purple-600 border border-purple-500/20'
-                            : isExonerated
-                            ? 'bg-amber-500/20 text-amber-700 border border-amber-500/30'
-                            : isPaid
-                            ? 'bg-emerald-500/20 text-emerald-700 border border-emerald-500/30'
-                            : 'bg-primary/10 text-primary border border-primary/20'
-                        }`}
-                      >
-                        {item.isExternal ? (
-                          <User className='h-4 w-4 sm:h-5 sm:w-5' />
-                        ) : isExonerated ? (
-                          <Star className='h-4 w-4 sm:h-5 sm:w-5 fill-amber-500 text-amber-500' />
-                        ) : (
-                          `${item.person?.firstName?.[0] || ''}${item.person?.lastName?.[0] || ''}`.toUpperCase() || 'C'
+                    {/* Comunero Identity & Neighborhood */}
+                    <div className='min-w-0 flex-1 space-y-1'>
+                      <div className='flex flex-wrap items-center gap-1.5'>
+                        <span className='break-words text-sm font-semibold text-foreground'>
+                          {item.fullName}
+                        </span>
+
+                        {item.isBeneficiary && (
+                          <Badge
+                            variant='outline'
+                            className='gap-1 border-amber-500/40 bg-amber-500/10 px-1.5 py-0 text-[10px] font-medium text-amber-800 dark:text-amber-300'
+                          >
+                            <Star className='h-2.5 w-2.5 fill-current' />
+                            Beneficiario
+                          </Badge>
+                        )}
+
+                        {item.isExternal && (
+                          <Badge
+                            variant='outline'
+                            className='px-1.5 py-0 text-[10px] font-normal text-muted-foreground'
+                          >
+                            Externo
+                          </Badge>
                         )}
                       </div>
 
-                      <div className='space-y-1 min-w-0 flex-1'>
-                        <div className='flex items-center gap-1.5 flex-wrap'>
-                          <span className='font-bold text-xs sm:text-sm text-foreground break-words'>
-                            {item.fullName}
-                          </span>
-
-                          {item.isBeneficiary && (
-                            <Badge className='bg-amber-500 text-white font-bold text-[10px] gap-1 px-1.5 py-0'>
-                              <Star className='h-2.5 w-2.5 fill-white' />
-                              Beneficiario
-                            </Badge>
-                          )}
-
-                          {item.isSenior && (
-                            <Badge
-                              variant='secondary'
-                              className='bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] font-semibold px-1.5 py-0'
-                            >
-                              3ra Edad - 50%
-                            </Badge>
-                          )}
-
-                          {item.isDisability && (
-                            <Badge
-                              variant='secondary'
-                              className='bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 text-[10px] font-semibold px-1.5 py-0'
-                            >
-                              Discapacidad - 50%
-                            </Badge>
-                          )}
-
-                          {item.isExternal && (
-                            <Badge
-                              variant='outline'
-                              className='bg-purple-500/10 text-purple-700 border-purple-500/30 text-[10px]'
-                            >
-                              Donante Ext.
-                            </Badge>
-                          )}
-                        </div>
-
-                        <div className='flex items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-muted-foreground flex-wrap'>
-                          {!item.isExternal && (
-                            <>
-                              <span className='font-mono'>CI: {item.identification}</span>
-                              <span>•</span>
-                              <span>Casa #{item.houseNumber}</span>
-                              <span>•</span>
-                            </>
-                          )}
-                          <span className='flex items-center gap-1'>
-                            <MapPin className='h-3 w-3 text-primary shrink-0' /> {item.neighborhoodName}
-                          </span>
-                        </div>
-
-                        {item.notes && (
-                          <p className='text-[10px] sm:text-[11px] text-muted-foreground italic truncate'>
-                            &quot;{item.notes}&quot;
-                          </p>
-                        )}
+                      <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground'>
+                        <span className='flex items-center gap-1'>
+                          <MapPin className='h-3 w-3 shrink-0' />
+                          {item.neighborhoodName}
+                        </span>
                       </div>
+
+                      {item.notes && (
+                        <p className='truncate text-[11px] italic text-muted-foreground'>
+                          &quot;{item.notes}&quot;
+                        </p>
+                      )}
                     </div>
 
-                    {/* Bottom row on mobile / Right column on desktop */}
-                    <div className='flex items-center justify-between md:justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-border/50 w-full md:w-auto'>
-                      {/* Financial Amount */}
-                      <div className='flex items-baseline md:flex-col md:items-end gap-1 min-w-[70px] md:min-w-[110px]'>
-                        <span className='text-[10px] text-muted-foreground font-medium'>
-                          {isPending ? 'Cuota:' : 'Monto:'}
-                        </span>
-                        <span className='text-sm sm:text-base font-black'>
+                    {/* Bottom row on mobile / Right columns on desktop */}
+                    <div className='flex w-full items-center justify-between gap-4 border-t border-border/50 pt-2.5 md:w-auto md:justify-end md:border-t-0 md:pt-0'>
+                      {/* Column 1: Financial Amount */}
+                      <div className='flex items-baseline gap-1.5 md:min-w-[90px] md:flex-col md:items-end md:gap-0'>
+                        <span className='text-sm font-bold tabular-nums sm:text-base'>
                           {isExonerated ? (
-                            <span className='text-amber-600 font-bold text-xs'>$0.00 (Exon.)</span>
+                            <span className='text-xs font-semibold text-amber-700 dark:text-amber-400'>
+                              $0.00
+                            </span>
                           ) : isPending ? (
                             <span className='text-foreground'>
                               ${item.suggestedAmount.toFixed(2)}
                             </span>
                           ) : (
-                            <span className='text-emerald-600 dark:text-emerald-400'>
+                            <span className='text-emerald-700 dark:text-emerald-400'>
                               ${Number(item.paidAmount).toFixed(2)}
                             </span>
                           )}
                         </span>
+                        <span className='text-[11px] text-muted-foreground'>
+                          {isExonerated
+                            ? 'Exonerado'
+                            : isPending
+                              ? 'Cuota'
+                              : 'Pagado'}
+                        </span>
                       </div>
 
-                      {/* Status & Immediate Action Button */}
-                      <div className='flex items-center gap-1.5 shrink-0'>
-                        {/* Status Badge */}
-                        <div className='shrink-0'>
-                          {isPending && (
+                      {/* Column 2: Single Status or Action */}
+                      <div className='flex shrink-0 items-center justify-end md:min-w-[104px]'>
+                        {isPending &&
+                          !isExonerated &&
+                          (isClosed ? (
                             <Badge
-                              variant='secondary'
-                              className='bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] sm:text-[11px] py-0.5 px-2 font-semibold'
+                              variant='outline'
+                              className='border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300'
                             >
-                              <Clock className='h-3 w-3 mr-1 text-amber-600' />
+                              <Clock className='mr-1 h-3 w-3' />
                               Pendiente
                             </Badge>
-                          )}
-                          {isPaid && (
-                            <Badge
-                              className='bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] sm:text-[11px] py-0.5 px-2 font-semibold'
-                            >
-                              <CheckCircle2 className='h-3 w-3 mr-1 text-emerald-600' />
-                              Pagado
-                            </Badge>
-                          )}
-                          {isAnnounced && (
-                            <Badge
-                              className='bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30 text-[10px] sm:text-[11px] py-0.5 px-2 font-semibold'
-                            >
-                              <Volume2 className='h-3 w-3 mr-1 text-blue-600' />
-                              Anunciado ✓
-                            </Badge>
-                          )}
-                          {isExonerated && (
-                            <Badge
-                              className='bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/30 text-[10px] sm:text-[11px] py-0.5 px-2'
-                            >
-                              Exonerado
-                            </Badge>
-                          )}
-                        </div>
-
-                        {/* Action Button (Hidden or Replaced when Closed) */}
-                        <div className='shrink-0'>
-                          {isPending && !isExonerated && (
-                            isClosed ? (
-                              <Badge
-                                variant='outline'
-                                className='text-[10px] sm:text-[11px] text-muted-foreground bg-muted/40 font-medium py-1 px-2.5 gap-1 border-dashed'
-                              >
-                                <Lock className='h-3 w-3 text-muted-foreground' /> Cerrada
-                              </Badge>
-                            ) : (
-                              <Button
-                                size='sm'
-                                onClick={() => handlePayClick(item)}
-                                disabled={!canPay}
-                                className='bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 px-3 font-bold shadow-xs'
-                              >
-                                <DollarSign className='mr-0.5 h-3.5 w-3.5' />
-                                Cobrar $
-                              </Button>
-                            )
-                          )}
-
-                          {isPaid && (
+                          ) : (
                             <Button
                               size='sm'
-                              onClick={() => handleAnnounceClick(item.contributionId)}
-                              disabled={!canAnnounce || isAnnouncingThis}
-                              className='bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 px-3 font-bold shadow-xs'
+                              onClick={() => handlePayClick(item)}
+                              disabled={!canPay}
+                              className='h-8 min-w-[96px] px-3 text-xs font-semibold'
                             >
-                              <Megaphone
-                                className={`mr-1 h-3.5 w-3.5 ${isAnnouncingThis ? 'animate-bounce' : ''}`}
-                              />
-                              {isAnnouncingThis ? '...' : 'Anunciar 📢'}
+                              <DollarSign className='mr-0.5 h-3.5 w-3.5' />
+                              Cobrar
                             </Button>
-                          )}
+                          ))}
 
-                          {isAnnounced && (
-                            <div className='text-right'>
-                              <span className='text-xs text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-0.5 justify-end'>
-                                <Check className='h-3 w-3' /> Listo
+                        {isPaid && (
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            onClick={() =>
+                              handleAnnounceClick(item.contributionId)
+                            }
+                            disabled={!canAnnounce || isAnnouncingThis}
+                            className='h-8 min-w-[96px] border-blue-500/40 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-500/10 dark:text-blue-300'
+                          >
+                            <Megaphone
+                              className={`mr-1.5 h-3.5 w-3.5 ${
+                                isAnnouncingThis ? 'animate-bounce' : ''
+                              }`}
+                            />
+                            {isAnnouncingThis ? 'Enviando...' : 'Anunciar'}
+                          </Button>
+                        )}
+
+                        {isAnnounced && (
+                          <div className='text-right'>
+                            <Badge
+                              variant='outline'
+                              className='border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300'
+                            >
+                              <Check className='mr-1 h-3 w-3' />
+                              Anunciado
+                            </Badge>
+                            {item.announcedAt && (
+                              <span className='mt-0.5 block text-[10px] text-muted-foreground tabular-nums'>
+                                {formatTime(item.announcedAt)}
                               </span>
-                              {item.announcedAt && (
-                                <span className='text-[10px] text-muted-foreground'>
-                                  {formatTime(item.announcedAt)}
-                                </span>
-                              )}
-                            </div>
-                          )}
+                            )}
+                          </div>
+                        )}
 
-                          {isExonerated && (
-                            <span className='text-[11px] text-muted-foreground italic'>
-                              Exento
-                            </span>
-                          )}
-                        </div>
+                        {isExonerated && (
+                          <Badge
+                            variant='outline'
+                            className='px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground'
+                          >
+                            Exento
+                          </Badge>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1170,6 +1038,47 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
               })}
             </div>
           </div>
+          {totalFilteredCount > 0 && (
+            <div className='flex flex-col items-center justify-between gap-2 pt-3 text-xs text-muted-foreground sm:flex-row'>
+              <span className='tabular-nums'>
+                Mostrando {pageIndex * pageSize + 1}–
+                {Math.min((pageIndex + 1) * pageSize, totalFilteredCount)} de{' '}
+                {totalFilteredCount}
+              </span>
+              {pageCount > 1 && (
+                <div className='flex items-center gap-2'>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 px-3 text-xs'
+                    onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+                    disabled={pageIndex === 0 || isFetchingContributions}
+                  >
+                    Anterior
+                  </Button>
+                  <span className='min-w-[90px] text-center font-medium text-foreground tabular-nums'>
+                    Página {pageIndex + 1} de {pageCount}
+                  </span>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 px-3 text-xs'
+                    onClick={() =>
+                      setPageIndex((p) => Math.min(pageCount - 1, p + 1))
+                    }
+                    disabled={
+                      pageIndex >= pageCount - 1 || isFetchingContributions
+                    }
+                  >
+                    Siguiente
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </>
         )}
 
         {/* Modals */}
@@ -1177,7 +1086,7 @@ export function LiveCollectionPanel({ collectionId: propCollectionId }: { collec
           open={payDialogOpen}
           onOpenChange={setPayDialogOpen}
           contribution={selectedContribution}
-          allContributions={allKnownContributions}
+          allContributions={normalizedContributions}
           baseAmount={Number(collection?.baseAmount || 5)}
           collectionId={collectionId}
           isClosed={isClosed}

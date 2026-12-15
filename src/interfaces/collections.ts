@@ -149,7 +149,17 @@ export interface PaginatedCollectionsResponse {
   count: number;
 }
 
+export interface ContributionFilterCounts {
+  total: number;
+  pending: number;
+  paid: number;
+  announced: number;
+  exonerated?: number;
+  external: number;
+}
+
 export interface PaginatedContributionsResponse {
   data: Contribution[];
   count: number;
+  counts?: ContributionFilterCounts;
 }

@@ -140,7 +140,8 @@ class CollectionsService {
     }
     return {
       data: data?.data || data?.contributions || [],
-      count: data?.count ?? (data?.data || []).length
+      count: data?.count ?? (data?.data || []).length,
+      counts: data?.counts
     };
   }
 

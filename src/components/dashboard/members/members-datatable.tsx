@@ -4,18 +4,48 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { MembersTablePagination } from './members-table-pagination';
 import MembersTable from './members-table';
-import { useQuery } from '@tanstack/react-query';
-import { getMembers } from '@/services/members';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
+import { getMembers, updateMember } from '@/services/members';
 import { Member } from '@/interfaces/members';
 import { useDebounce } from '../persons/useDebounce';
 import { Button } from '@/components/ui/button';
-import { RefreshCcw } from 'lucide-react';
+import {
+  ChevronDown,
+  Copy,
+  Mail,
+  Phone,
+  RefreshCcw,
+  Search,
+  UserCheck,
+  UserX,
+  X
+} from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useMembersTable } from './useMembersTable';
-import { SortingState } from '@tanstack/react-table';
+import { RowSelectionState, SortingState } from '@tanstack/react-table';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog';
 import {
   Table,
   TableBody,
@@ -24,7 +54,6 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { Search, X } from 'lucide-react';
 
 // Skeleton component for better loading experience
 function MembersDataTableSkeleton() {
@@ -37,11 +66,38 @@ function MembersDataTableSkeleton() {
       <CardContent>
         {/* Search Input Skeleton */}
         <div className='mb-4 flex w-full flex-row items-center justify-between gap-2'>
-          <Skeleton className='h-10 w-80' />
+          <Skeleton className='h-10 w-full sm:w-80' />
         </div>
 
-        {/* Table Skeleton */}
-        <div className='overflow-x-auto rounded-md border'>
+        {/* Mobile Card Skeleton */}
+        <div className='space-y-2.5 md:hidden'>
+          {[1, 2, 3, 4, 5].map((item) => (
+            <div
+              key={item}
+              className='space-y-3 rounded-xl border bg-card p-3.5 shadow-sm'
+            >
+              <div className='flex items-start justify-between gap-2'>
+                <div className='flex items-start gap-2.5'>
+                  <Skeleton className='mt-0.5 h-4 w-4 rounded' />
+                  <div className='space-y-1.5'>
+                    <Skeleton className='h-4 w-36' />
+                    <Skeleton className='h-3 w-28' />
+                  </div>
+                </div>
+                <div className='flex items-center gap-1.5'>
+                  <Skeleton className='h-5 w-16 rounded-full' />
+                  <Skeleton className='h-8 w-8 rounded-md' />
+                </div>
+              </div>
+              <div className='border-t pt-2'>
+                <Skeleton className='h-4 w-28' />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table Skeleton */}
+        <div className='hidden overflow-x-auto rounded-md border md:block'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -79,20 +135,17 @@ function MembersDataTableSkeleton() {
         {/* Pagination Info Skeleton */}
         <div className='mt-4'>
           <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-            <Skeleton className='h-4 w-32' />
+            <Skeleton className='mx-auto h-4 w-32 sm:mx-0' />
           </div>
 
           {/* Pagination Controls Skeleton */}
-          <div className='flex items-center justify-between'>
+          <div className='flex flex-col items-center justify-between gap-3 sm:flex-row'>
             <div className='flex items-center gap-2'>
               <Skeleton className='h-8 w-20' />
               <Skeleton className='h-8 w-8' />
-              <Skeleton className='h-8 w-8' />
-              <Skeleton className='h-8 w-8' />
-              <Skeleton className='h-8 w-8' />
-              <Skeleton className='h-8 w-8' />
             </div>
             <div className='flex items-center gap-2'>
+              <Skeleton className='h-8 w-20' />
               <Skeleton className='h-4 w-16' />
               <Skeleton className='h-8 w-20' />
             </div>
@@ -107,10 +160,16 @@ export default function MembersDataTable() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
-  // State for search, pagination, and sorting from URL
+  // State for search, pagination, sorting, and row selection
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const debouncedSearch = useDebounce(search, 400);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [bulkStatusTarget, setBulkStatusTarget] = useState<boolean | null>(
+    null
+  );
+  const [isBulkUpdating, setIsBulkUpdating] = useState(false);
   const [pageSize, setPageSize] = useState(
     () => Number(searchParams.get('size')) || 10
   );
@@ -137,7 +196,8 @@ export default function MembersDataTable() {
       { pageSize, pageIndex, search: debouncedSearch, sorting }
     ],
     queryFn: () =>
-      getMembers(pageSize, pageIndex * pageSize, debouncedSearch, sorting)
+      getMembers(pageSize, pageIndex * pageSize, debouncedSearch, sorting),
+    placeholderData: keepPreviousData
   });
 
   // Calculate total count and page count
@@ -174,6 +234,7 @@ export default function MembersDataTable() {
       page: '1'
     });
     setPageIndex(0);
+    setRowSelection({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
@@ -196,6 +257,7 @@ export default function MembersDataTable() {
     (newSize: number) => {
       setPageSize(newSize);
       setPageIndex(0);
+      setRowSelection({});
       updateUrl({
         size: newSize.toString(),
         page: '1'
@@ -207,6 +269,7 @@ export default function MembersDataTable() {
   const handlePageIndexChange = useCallback(
     (newIndex: number) => {
       setPageIndex(newIndex);
+      setRowSelection({});
       updateUrl({ page: (newIndex + 1).toString() });
     },
     [updateUrl]
@@ -218,8 +281,9 @@ export default function MembersDataTable() {
     return data.data.map((item: any) => ({
       memberId: item.memberId,
       personId: item.personId,
-      lastName: item.person.lastName ?? '',
-      firstName: item.person.firstName ?? '',
+      person: item.person,
+      lastName: item.person?.lastName ?? '',
+      firstName: item.person?.firstName ?? '',
       houseNumber: item.houseNumber ?? '',
       joinDate: item.createdAt ?? '',
       status: (item.status === true ? 'active' : 'inactive') as
@@ -244,16 +308,90 @@ export default function MembersDataTable() {
   };
 
   // Table instance and columns
-  const { table, columns } = useMembersTable({
+  const { table, columns, canEdit, canDelete } = useMembersTable({
     data: mappedData as any,
     sorting,
     onSortingChange: handleSortingChange,
+    rowSelection,
+    onRowSelectionChange: setRowSelection,
     onEdit: handleEdit,
     onView: handleView,
     onDelete: handleDelete
   });
 
-  if (isLoading) {
+  const selectedMembers = table
+    .getSelectedRowModel()
+    .rows.map((row) => row.original);
+  const selectedCount = selectedMembers.length;
+
+  const handleCopyContacts = async (type: 'phone' | 'email') => {
+    const values = Array.from(
+      new Set(
+        selectedMembers
+          .map((member) =>
+            type === 'phone'
+              ? member.person?.phoneNumber?.trim()
+              : member.person?.email?.trim()
+          )
+          .filter((value): value is string => Boolean(value))
+      )
+    );
+
+    if (values.length === 0) {
+      toast.warning(
+        type === 'phone'
+          ? 'Los comuneros seleccionados no tienen teléfono registrado'
+          : 'Los comuneros seleccionados no tienen correo registrado'
+      );
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(values.join(', '));
+      toast.success(
+        type === 'phone'
+          ? `Se ${values.length === 1 ? 'copió 1 teléfono' : `copiaron ${values.length} teléfonos`}`
+          : `Se ${values.length === 1 ? 'copió 1 correo' : `copiaron ${values.length} correos`}`
+      );
+    } catch {
+      toast.error('No se pudo copiar al portapapeles');
+    }
+  };
+
+  const handleConfirmBulkStatus = async () => {
+    if (bulkStatusTarget === null || selectedCount === 0) return;
+    setIsBulkUpdating(true);
+
+    const results = await Promise.allSettled(
+      selectedMembers.map((member) =>
+        updateMember(member.memberId, { status: bulkStatusTarget })
+      )
+    );
+
+    const successCount = results.filter((r) => r.status === 'fulfilled').length;
+    const failedCount = results.length - successCount;
+
+    if (successCount > 0) {
+      toast.success(
+        `${successCount} comunero${successCount === 1 ? '' : 's'} ${
+          bulkStatusTarget ? 'activado' : 'inactivado'
+        }${successCount === 1 ? '' : 's'} correctamente`
+      );
+      await queryClient.invalidateQueries({ queryKey: ['members'] });
+      setRowSelection({});
+    }
+
+    if (failedCount > 0) {
+      toast.error(
+        `No se pudo actualizar ${failedCount} comunero${failedCount === 1 ? '' : 's'}`
+      );
+    }
+
+    setIsBulkUpdating(false);
+    setBulkStatusTarget(null);
+  };
+
+  if (isLoading && !data) {
     return <MembersDataTableSkeleton />;
   }
 
@@ -302,10 +440,96 @@ export default function MembersDataTable() {
             )}
           </div>
         </div>
+
+        {/* Contextual bulk actions bar */}
+        {selectedCount > 0 && (
+          <div className='mb-3 flex flex-col gap-2 rounded-xl border bg-muted/40 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-3.5'>
+            <div className='flex items-center justify-between gap-2 sm:justify-start'>
+              <span className='text-xs font-medium text-foreground tabular-nums'>
+                {selectedCount} comunero{selectedCount === 1 ? '' : 's'}{' '}
+                seleccionado{selectedCount === 1 ? '' : 's'}
+              </span>
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                className='h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground'
+                onClick={() => setRowSelection({})}
+              >
+                <X className='h-3.5 w-3.5' />
+                Limpiar
+              </Button>
+            </div>
+
+            <div className='flex flex-wrap items-center gap-2'>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 gap-1.5 text-xs'
+                  >
+                    <Copy className='h-3.5 w-3.5' />
+                    Copiar contactos
+                    <ChevronDown className='h-3.5 w-3.5 opacity-60' />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align='end'
+                  className='w-44 duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none'
+                >
+                  <DropdownMenuItem
+                    onClick={() => handleCopyContacts('phone')}
+                  >
+                    <Phone className='mr-2 h-4 w-4' />
+                    Copiar teléfonos
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleCopyContacts('email')}
+                  >
+                    <Mail className='mr-2 h-4 w-4' />
+                    Copiar correos
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {canEdit && (
+                <>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 gap-1.5 border-emerald-300 text-xs text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
+                    onClick={() => setBulkStatusTarget(true)}
+                  >
+                    <UserCheck className='h-3.5 w-3.5' />
+                    Activar
+                  </Button>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 gap-1.5 border-amber-300 text-xs text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40'
+                    onClick={() => setBulkStatusTarget(false)}
+                  >
+                    <UserX className='h-3.5 w-3.5' />
+                    Inactivar
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
         <MembersTable
           table={table}
           columns={columns}
           isLoading={isLoading}
+          onView={handleView}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          canEdit={canEdit}
+          canDelete={canDelete}
         />
         <div className='mt-4'>
           <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
@@ -321,6 +545,47 @@ export default function MembersDataTable() {
           />
         </div>
       </CardContent>
+
+      <AlertDialog
+        open={bulkStatusTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !isBulkUpdating) setBulkStatusTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {bulkStatusTarget
+                ? '¿Activar comuneros seleccionados?'
+                : '¿Inactivar comuneros seleccionados?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Se {bulkStatusTarget ? 'activará' : 'inactivará'} a{' '}
+              <strong>{selectedCount}</strong> comunero
+              {selectedCount === 1 ? '' : 's'}. Esta acción actualizará su estado
+              de membresía en la comuna.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkUpdating}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmBulkStatus();
+              }}
+              disabled={isBulkUpdating}
+            >
+              {isBulkUpdating
+                ? 'Actualizando...'
+                : bulkStatusTarget
+                  ? 'Sí, activar'
+                  : 'Sí, inactivar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

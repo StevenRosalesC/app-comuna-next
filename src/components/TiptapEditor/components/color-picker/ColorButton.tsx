@@ -21,6 +21,7 @@ const ColorButton = ({
       data-active={active ? 'true' : undefined}
       className='rte-color__btn'
       style={{ background: color }}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => onClick?.(color)}
     />
   );

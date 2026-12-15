@@ -29,25 +29,29 @@ export default function NoticesView() {
 
   const [page, setPage] = useState(0);
 
-  const handleLoadMore = () => {
-    setPage(page + 1);
-    getNotices();
-  };
-
-  const getNotices = async () => {
+  const getNotices = async (pageToFetch: number) => {
     setLoading(true);
     try {
-      const { data, count } = await getAllNews(6, 6 * page);
-      setNotices((prevNotices) => [...prevNotices, ...data]);
+      const { data, count } = await getAllNews(6, 6 * pageToFetch);
+      setNotices((prevNotices) => {
+        const seen = new Set(prevNotices.map((n) => n.newsId));
+        const uniqueNext = data.filter((n) => !seen.has(n.newsId));
+        return [...prevNotices, ...uniqueNext];
+      });
       setTotal(count);
-    } catch (error) {
-      throw error;
     } finally {
       setLoading(false);
     }
   };
+
+  const handleLoadMore = () => {
+    const nextPage = page + 1;
+    setPage(nextPage);
+    void getNotices(nextPage);
+  };
+
   useEffect(() => {
-    getNotices();
+    void getNotices(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -84,11 +88,11 @@ export default function NoticesView() {
             Noticias de la comuna Bambil Collao
           </h2>
 
-          {notices.slice(0, 1).map((notice, index) => (
+          {notices.slice(0, 1).map((notice) => (
             <Link
               rel='noopener noreferrer'
-              href={`/notices/${notice.slug || notice.title}`}
-              key={index}
+              href={`/notices/${encodeURIComponent(notice.slug || notice.title)}`}
+              key={notice.newsId}
               className='group mx-auto block max-w-6xl gap-3 overflow-hidden rounded-3xl border border-border/60 bg-background/70 shadow-sm backdrop-blur hover:no-underline focus:no-underline dark:bg-background/40 sm:max-w-full lg:grid lg:grid-cols-12'
               aria-label={`Leer noticia: ${notice.title}`}
             >
@@ -143,8 +147,8 @@ export default function NoticesView() {
 
           <div className='grid grid-cols-1 justify-center gap-6 sm:grid-cols-2 lg:grid-cols-3'>
             {notices.length > 1 &&
-              notices.slice(1).map((notice, index) => (
-                <div className='h-full' key={index}>
+              notices.slice(1).map((notice) => (
+                <div className='h-full' key={notice.newsId}>
                   <NoticeCard notice={notice} />
                 </div>
               ))}

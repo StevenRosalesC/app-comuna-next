@@ -1,9 +1,15 @@
 import apiCommunity from '@/utils/communityApi';
 
+export interface NeighborhoodImage {
+  imageId: string;
+  url: string;
+}
+
 export interface Neighborhood {
   neighborhoodId: string;
   neighborhoodName: string;
   persons?: Person[];
+  images?: NeighborhoodImage[];
   _count?: {
     persons: number;
   };
@@ -72,6 +78,44 @@ class NeighborhoodsService {
   // Delete neighborhood
   async deleteNeighborhood(id: string): Promise<Neighborhood> {
     const { data } = await apiCommunity.delete<Neighborhood>(`/neighborhoods/${id}`);
+    return data;
+  }
+
+  // Add image to neighborhood (file upload or URL)
+  async addNeighborhoodImage(
+    id: string,
+    payload: { file?: File; url?: string }
+  ): Promise<NeighborhoodImage> {
+    if (payload.file) {
+      const formData = new FormData();
+      formData.append('file', payload.file);
+      const { data } = await apiCommunity.post<NeighborhoodImage>(
+        `/neighborhoods/${id}/images`,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        }
+      );
+      return data;
+    }
+
+    const { data } = await apiCommunity.post<NeighborhoodImage>(
+      `/neighborhoods/${id}/images`,
+      { url: payload.url }
+    );
+    return data;
+  }
+
+  // Delete image from neighborhood
+  async deleteNeighborhoodImage(
+    id: string,
+    imageId: string
+  ): Promise<{ deleted: boolean; imageId: string }> {
+    const { data } = await apiCommunity.delete<{ deleted: boolean; imageId: string }>(
+      `/neighborhoods/${id}/images/${imageId}`
+    );
     return data;
   }
 }

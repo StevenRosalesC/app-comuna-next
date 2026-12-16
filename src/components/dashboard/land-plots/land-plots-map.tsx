@@ -23,16 +23,27 @@ import {
   Compass,
   Download,
   Layers,
+  MapPin,
   Palette,
   PenTool,
-  Tag,
+  SlidersHorizontal,
+  Trash2,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { Neighborhood, NeighborhoodGeometry } from '@/services/neighborhoods';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -107,6 +118,44 @@ export interface LandPlotsMapProps {
   draftMetrics: LiveGeometryMetrics | null;
   hasDraftGeometry: boolean;
   isSavingGeometry?: boolean;
+  neighborhoods?: Neighborhood[];
+  canManageNeighborhoods?: boolean;
+  onSaveNeighborhoodGeometry?: (
+    neighborhoodId: string,
+    geometry: NeighborhoodGeometry | null,
+    color?: string | null
+  ) => Promise<void>;
+}
+
+const NEIGHBORHOOD_COLORS = [
+  '#3b82f6',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899'
+];
+
+function getNeighborhoodCenter(
+  geometry?: NeighborhoodGeometry | null
+): [number, number] | null {
+  if (!geometry) return null;
+  if (geometry.type === 'Point') {
+    return geometry.coordinates;
+  }
+  if (geometry.type === 'Polygon' && geometry.coordinates?.[0]?.length) {
+    const ring = geometry.coordinates[0];
+    const count = ring.length > 1 ? ring.length - 1 : ring.length;
+    if (count === 0) return null;
+    let sumLng = 0;
+    let sumLat = 0;
+    for (let i = 0; i < count; i++) {
+      sumLng += ring[i][0];
+      sumLat += ring[i][1];
+    }
+    return [sumLng / count, sumLat / count];
+  }
+  return null;
 }
 
 function getFeatureColor(
@@ -148,7 +197,10 @@ export function LandPlotsMap({
   onExportGeoJson,
   draftMetrics,
   hasDraftGeometry,
-  isSavingGeometry = false
+  isSavingGeometry = false,
+  neighborhoods = [],
+  canManageNeighborhoods = false,
+  onSaveNeighborhoodGeometry
 }: LandPlotsMapProps) {
   const mapRef = useRef<MapRef | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -157,9 +209,32 @@ export function LandPlotsMap({
   );
   const [colorTheme, setColorTheme] = useState<MapColorTheme>('status');
   const [showAllLabels, setShowAllLabels] = useState(true);
+  const [showNeighborhoodBoundaries, setShowNeighborhoodBoundaries] =
+    useState(true);
   const [zoom, setZoom] = useState<number>(DEFAULT_MAP_CENTER.zoom);
   const [hoveredFeature, setHoveredFeature] =
     useState<LandPlotFeatureProperties | null>(null);
+  const [neighborhoodToolMode, setNeighborhoodToolMode] = useState<
+    'off' | 'point' | 'polygon'
+  >('off');
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState<string>('');
+  const [selectedNeighborhoodColor, setSelectedNeighborhoodColor] =
+    useState<string>('#3b82f6');
+  const [savingNeighborhood, setSavingNeighborhood] = useState(false);
+
+  useEffect(() => {
+    if (neighborhoods.length > 0 && !selectedNeighborhoodId) {
+      setSelectedNeighborhoodId(neighborhoods[0].neighborhoodId);
+      setSelectedNeighborhoodColor(neighborhoods[0].color || '#3b82f6');
+    }
+  }, [neighborhoods, selectedNeighborhoodId]);
+
+  const activeNeighborhood = useMemo(
+    () =>
+      neighborhoods.find((n) => n.neighborhoodId === selectedNeighborhoodId) ||
+      null,
+    [neighborhoods, selectedNeighborhoodId]
+  );
 
   const [resolvedStyle, setResolvedStyle] = useState<StyleSpecification | null>(
     () => (HAS_MAPTILER_KEY ? null : createBaseMapStyle(getDefaultBaseMapMode()))
@@ -295,21 +370,84 @@ export function LandPlotsMap({
     };
   }, [geoJson, colorTheme, drawMode, editingPlotId]);
 
+  const neighborhoodBoundariesGeoJson = useMemo(() => {
+    const features = neighborhoods
+      .filter((n) => n.geometry?.type === 'Polygon')
+      .map((n) => ({
+        type: 'Feature' as const,
+        properties: {
+          neighborhoodId: n.neighborhoodId,
+          name: n.neighborhoodName,
+          color: n.color || '#3b82f6'
+        },
+        geometry: n.geometry as Polygon
+      }));
+
+    return {
+      type: 'FeatureCollection' as const,
+      features
+    };
+  }, [neighborhoods]);
+
+  const neighborhoodLabels = useMemo(() => {
+    return neighborhoods
+      .map((n) => {
+        const center = getNeighborhoodCenter(n.geometry);
+        if (!center) return null;
+        return {
+          neighborhoodId: n.neighborhoodId,
+          name: n.neighborhoodName,
+          lng: center[0],
+          lat: center[1],
+          color: n.color || '#3b82f6'
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [neighborhoods]);
+
   const handleMapClick = useCallback(
-    (event: MapLayerMouseEvent) => {
-      if (drawMode !== 'idle') return;
+    async (event: MapLayerMouseEvent) => {
+      if (neighborhoodToolMode === 'point') {
+        if (!selectedNeighborhoodId || !onSaveNeighborhoodGeometry || savingNeighborhood) {
+          return;
+        }
+        setSavingNeighborhood(true);
+        try {
+          await onSaveNeighborhoodGeometry(
+            selectedNeighborhoodId,
+            {
+              type: 'Point',
+              coordinates: [event.lngLat.lng, event.lngLat.lat]
+            },
+            selectedNeighborhoodColor
+          );
+        } finally {
+          setSavingNeighborhood(false);
+        }
+        return;
+      }
+
+      if (drawMode !== 'idle' || neighborhoodToolMode !== 'off') return;
       const feature = event.features?.[0];
       const plotId = feature?.properties?.plotId;
       if (typeof plotId === 'string') {
         onSelectPlot(plotId);
       }
     },
-    [drawMode, onSelectPlot]
+    [
+      drawMode,
+      neighborhoodToolMode,
+      selectedNeighborhoodId,
+      selectedNeighborhoodColor,
+      onSaveNeighborhoodGeometry,
+      savingNeighborhood,
+      onSelectPlot
+    ]
   );
 
   const handleMouseMove = useCallback(
     (event: MapLayerMouseEvent) => {
-      if (drawMode !== 'idle') {
+      if (drawMode !== 'idle' || neighborhoodToolMode !== 'off') {
         if (hoveredFeature) setHoveredFeature(null);
         return;
       }
@@ -320,7 +458,7 @@ export function LandPlotsMap({
         setHoveredFeature(null);
       }
     },
-    [drawMode, hoveredFeature]
+    [drawMode, neighborhoodToolMode, hoveredFeature]
   );
 
   const handleResetCenter = useCallback(() => {
@@ -410,9 +548,13 @@ export function LandPlotsMap({
         minZoom={10}
         maxPitch={0}
         dragRotate={false}
-        interactiveLayerIds={drawMode === 'idle' ? ['land-plots-fill'] : []}
+        interactiveLayerIds={
+          drawMode === 'idle' && neighborhoodToolMode === 'off'
+            ? ['land-plots-fill']
+            : []
+        }
         cursor={
-          drawMode !== 'idle'
+          drawMode !== 'idle' || neighborhoodToolMode !== 'off'
             ? 'crosshair'
             : hoveredFeature
               ? 'pointer'
@@ -425,6 +567,36 @@ export function LandPlotsMap({
         onMouseLeave={() => setHoveredFeature(null)}
         style={{ width: '100%', height: '100%' }}
       >
+        <Source
+          id='neighborhoods-boundaries-source'
+          type='geojson'
+          data={neighborhoodBoundariesGeoJson}
+        >
+          <Layer
+            id='neighborhoods-fill'
+            type='fill'
+            layout={{
+              visibility: showNeighborhoodBoundaries ? 'visible' : 'none'
+            }}
+            paint={{
+              'fill-color': ['get', 'color'],
+              'fill-opacity': 0.08
+            }}
+          />
+          <Layer
+            id='neighborhoods-outline'
+            type='line'
+            layout={{
+              visibility: showNeighborhoodBoundaries ? 'visible' : 'none'
+            }}
+            paint={{
+              'line-color': ['get', 'color'],
+              'line-width': 2,
+              'line-dasharray': [3, 2]
+            }}
+          />
+        </Source>
+
         <Source id='land-plots-source' type='geojson' data={displayGeoJson}>
           <Layer
             id='land-plots-fill'
@@ -460,6 +632,20 @@ export function LandPlotsMap({
             }}
           />
         </Source>
+
+        {showAllLabels &&
+          neighborhoodLabels.map((nb) => (
+            <Marker
+              key={`nb-label-${nb.neighborhoodId}`}
+              longitude={nb.lng}
+              latitude={nb.lat}
+              anchor='center'
+            >
+              <div className='pointer-events-none select-none whitespace-nowrap text-xs sm:text-sm font-semibold tracking-wide text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.95),0_0_2px_rgba(0,0,0,0.95)]'>
+                {nb.name}
+              </div>
+            </Marker>
+          ))}
 
         {labelFeatures.map((feature) => {
           const { plotId, code, centroidLat, centroidLng } = feature.properties;
@@ -498,10 +684,36 @@ export function LandPlotsMap({
       <TerraDrawController
         map={mapInstance}
         mapLoaded={mapLoaded}
-        mode={drawMode}
-        initialGeometry={editingGeometry}
-        onDraftChange={onDraftChange}
-        onPolygonFinished={onPolygonFinished}
+        mode={
+          neighborhoodToolMode === 'polygon' ? 'create' : drawMode
+        }
+        initialGeometry={
+          neighborhoodToolMode === 'polygon' ? null : editingGeometry
+        }
+        onDraftChange={
+          neighborhoodToolMode === 'polygon' ? () => {} : onDraftChange
+        }
+        onPolygonFinished={async (polygon, metrics) => {
+          if (neighborhoodToolMode === 'polygon') {
+            if (!selectedNeighborhoodId || !onSaveNeighborhoodGeometry) return;
+            setSavingNeighborhood(true);
+            try {
+              await onSaveNeighborhoodGeometry(
+                selectedNeighborhoodId,
+                {
+                  type: 'Polygon',
+                  coordinates: polygon.coordinates
+                },
+                selectedNeighborhoodColor
+              );
+              setNeighborhoodToolMode('point');
+            } finally {
+              setSavingNeighborhood(false);
+            }
+            return;
+          }
+          onPolygonFinished(polygon, metrics);
+        }}
       />
 
       {/* Responsive top overlay bar (prevents left/right overlap on mobile) */}
@@ -597,56 +809,68 @@ export function LandPlotsMap({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <label
-            htmlFor='maplibre-labels-switch'
-            className='inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-md bg-background/90 px-2 text-xs font-medium shadow-md backdrop-blur'
-            title={
-              showAllLabels
-                ? 'Etiquetas visibles: desactiva para verlas solo al pasar el cursor'
-                : 'Solo al pasar el cursor o seleccionar'
-            }
-          >
-            <Tag className='h-3.5 w-3.5 text-muted-foreground' />
-            <span className='hidden md:inline'>
-              {showAllLabels ? 'Etiquetas' : 'Solo hover'}
-            </span>
-            <Switch
-              id='maplibre-labels-switch'
-              checked={showAllLabels}
-              onCheckedChange={setShowAllLabels}
-              aria-label='Mostrar todas las etiquetas en el mapa'
-              className='scale-75'
-            />
-          </label>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='secondary'
+                size='sm'
+                className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
+                title='Capas y acciones secundarias'
+              >
+                <SlidersHorizontal className='h-3.5 w-3.5 shrink-0' />
+                <span className='hidden sm:inline'>Opciones</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start' className='w-56'>
+              <DropdownMenuLabel>Capas visibles</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                checked={showAllLabels}
+                onCheckedChange={(checked) => setShowAllLabels(Boolean(checked))}
+              >
+                Mostrar etiquetas
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={showNeighborhoodBoundaries}
+                onCheckedChange={(checked) =>
+                  setShowNeighborhoodBoundaries(Boolean(checked))
+                }
+              >
+                Límites de barrios
+              </DropdownMenuCheckboxItem>
 
-          <Button
-            variant='secondary'
-            size='sm'
-            onClick={handleResetCenter}
-            className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
-            title='Centrar mapa en los terrenos'
-          >
-            <Compass className='h-3.5 w-3.5' />
-            <span className='hidden lg:inline'>Centrar</span>
-          </Button>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem onClick={handleResetCenter}>
+                <Compass className='mr-2 h-4 w-4' />
+                Centrar mapa
+              </DropdownMenuItem>
+              {canExport && (
+                <DropdownMenuItem onClick={onExportGeoJson}>
+                  <Download className='mr-2 h-4 w-4' />
+                  Exportar GeoJSON
+                </DropdownMenuItem>
+              )}
+              {canManageNeighborhoods &&
+                neighborhoods.length > 0 &&
+                drawMode === 'idle' && (
+                  <DropdownMenuItem
+                    onClick={() => setNeighborhoodToolMode('point')}
+                  >
+                    <MapPin className='mr-2 h-4 w-4' />
+                    Ubicar / delimitar barrios
+                  </DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        {/* Right controls: Draw actions or live editing bar */}
+        {/* Right controls: Primary CTA or active editing bar */}
         <div className='pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2'>
-          {drawMode === 'idle' ? (
+          {drawMode === 'idle' && neighborhoodToolMode === 'off' ? (
             <>
-              {canExport && (
-                <Button
-                  variant='secondary'
-                  size='sm'
-                  onClick={onExportGeoJson}
-                  className='h-8 gap-1.5 bg-background/90 px-2.5 text-xs shadow-md backdrop-blur active:scale-[0.98]'
-                  title='Exportar GeoJSON'
-                >
-                  <Download className='h-3.5 w-3.5' />
-                  <span className='hidden sm:inline'>GeoJSON</span>
-                </Button>
-              )}
               {canCreate && (
                 <Button
                   size='sm'
@@ -659,6 +883,104 @@ export function LandPlotsMap({
                 </Button>
               )}
             </>
+          ) : neighborhoodToolMode !== 'off' ? (
+            <div className='flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-2.5 py-2 shadow-lg backdrop-blur sm:px-3'>
+              <Select
+                value={selectedNeighborhoodId}
+                onValueChange={(val) => {
+                  setSelectedNeighborhoodId(val);
+                  const found = neighborhoods.find((n) => n.neighborhoodId === val);
+                  if (found?.color) setSelectedNeighborhoodColor(found.color);
+                }}
+              >
+                <SelectTrigger className='h-7 w-[150px] sm:w-[180px] text-xs'>
+                  <SelectValue placeholder='Elegir barrio...' />
+                </SelectTrigger>
+                <SelectContent>
+                  {neighborhoods.map((n) => (
+                    <SelectItem key={n.neighborhoodId} value={n.neighborhoodId} className='text-xs'>
+                      {n.neighborhoodName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Preset colors */}
+              <div className='flex items-center gap-1'>
+                {NEIGHBORHOOD_COLORS.map((hex) => (
+                  <button
+                    key={hex}
+                    type='button'
+                    onClick={() => setSelectedNeighborhoodColor(hex)}
+                    className={`h-4 w-4 rounded-full border transition-transform cursor-pointer ${
+                      selectedNeighborhoodColor === hex
+                        ? 'scale-125 ring-2 ring-foreground/40'
+                        : 'opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    aria-label={`Color ${hex}`}
+                  />
+                ))}
+              </div>
+
+              {/* Point vs Polygon mode */}
+              <div className='inline-flex rounded-md border bg-muted p-0.5'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={neighborhoodToolMode === 'point' ? 'secondary' : 'ghost'}
+                  className='h-6 px-2 text-[11px]'
+                  onClick={() => setNeighborhoodToolMode('point')}
+                >
+                  Solo nombre
+                </Button>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant={neighborhoodToolMode === 'polygon' ? 'secondary' : 'ghost'}
+                  className='h-6 px-2 text-[11px]'
+                  onClick={() => setNeighborhoodToolMode('polygon')}
+                >
+                  Dibujar límite
+                </Button>
+              </div>
+
+              {activeNeighborhood?.geometry && onSaveNeighborhoodGeometry && (
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='ghost'
+                  disabled={savingNeighborhood}
+                  onClick={async () => {
+                    setSavingNeighborhood(true);
+                    try {
+                      await onSaveNeighborhoodGeometry(
+                        activeNeighborhood.neighborhoodId,
+                        null,
+                        selectedNeighborhoodColor
+                      );
+                    } finally {
+                      setSavingNeighborhood(false);
+                    }
+                  }}
+                  className='h-7 px-2 text-xs text-destructive hover:text-destructive'
+                  title='Quitar ubicación o límite de este barrio'
+                >
+                  <Trash2 className='h-3.5 w-3.5' />
+                </Button>
+              )}
+
+              <Button
+                type='button'
+                size='sm'
+                variant='ghost'
+                className='h-7 gap-1 px-2 text-xs'
+                onClick={() => setNeighborhoodToolMode('off')}
+              >
+                <X className='h-3.5 w-3.5' />
+                Listo
+              </Button>
+            </div>
           ) : (
             <div className='flex max-w-full flex-wrap items-center gap-2 rounded-lg border bg-background/95 px-2.5 py-1.5 shadow-lg backdrop-blur sm:px-3'>
               <div className='flex flex-col text-xs'>

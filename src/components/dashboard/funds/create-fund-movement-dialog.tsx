@@ -98,7 +98,7 @@ export function CreateFundMovementDialog({
         type,
         amount: Number(amount),
         concept: concept.trim(),
-        sourceType: isExpense ? 'MANUAL_WITHDRAWAL' : 'MANUAL_DEPOSIT'
+        sourceType: isExpense ? 'EXPENSE_AID' : 'MANUAL_DEPOSIT'
       });
       toast.success(
         `¡${isExpense ? 'Egreso' : 'Ingreso'} de $${amount.toFixed(2)} registrado correctamente!`
@@ -116,46 +116,34 @@ export function CreateFundMovementDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
+      <DialogContent className='flex max-h-[92dvh] flex-col overflow-hidden rounded-xl p-0 sm:max-w-[480px]'>
         {/* Header */}
-        <div
-          className={`p-5 pb-4 border-b ${
-            isExpense
-              ? 'bg-rose-500/10 text-rose-950 dark:text-rose-50'
-              : 'bg-emerald-500/10 text-emerald-950 dark:text-emerald-50'
-          }`}
-        >
+        <div className='shrink-0 border-b bg-muted/20 px-5 py-4'>
           <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                isExpense
-                  ? 'border-rose-500/30 bg-rose-500/20 text-rose-600 dark:text-rose-400'
-                  : 'border-emerald-500/30 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-              }`}
-            >
+            <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-background text-foreground'>
               {isExpense ? (
-                <ArrowUpRight className='h-5 w-5' />
+                <ArrowUpRight className='h-5 w-5 text-rose-600 dark:text-rose-400' />
               ) : (
-                <ArrowDownLeft className='h-5 w-5' />
+                <ArrowDownLeft className='h-5 w-5 text-emerald-600 dark:text-emerald-400' />
               )}
             </div>
-            <div className='flex flex-1 flex-col gap-0.5'>
-              <DialogTitle className='text-base font-semibold'>
+            <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+              <DialogTitle className='text-base font-semibold tracking-tight'>
                 Registrar Movimiento Manual
               </DialogTitle>
-              <DialogDescription className='text-xs text-muted-foreground'>
+              <DialogDescription className='text-xs text-muted-foreground tabular-nums'>
                 Fondo:{' '}
                 <span className='font-semibold text-foreground'>
                   {fund?.name}
                 </span>{' '}
-                • Saldo actual: ${currentBalance.toFixed(2)}
+                • Saldo: ${currentBalance.toFixed(2)}
               </DialogDescription>
             </div>
           </DialogHeader>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className='p-5 space-y-4 text-sm'>
+        <form onSubmit={handleSubmit} className='flex flex-1 flex-col overflow-hidden'>
+          <div className='flex-1 space-y-4 overflow-y-auto p-5 text-sm'>
             {/* Type Selector Tabs */}
             <div className='space-y-1.5'>
               <Label className='font-semibold text-xs'>Tipo de Movimiento</Label>
@@ -256,7 +244,7 @@ export function CreateFundMovementDialog({
             </div>
           </div>
 
-          <DialogFooter className='p-4 border-t bg-muted/20 gap-2 sm:gap-0'>
+          <DialogFooter className='mx-0 mb-0 shrink-0 flex-row items-center justify-end gap-2 border-t bg-muted/20 px-5 py-3.5'>
             <Button
               type='button'
               variant='outline'

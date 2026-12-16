@@ -57,7 +57,7 @@ export function CreateFundDialog({
         name: name.trim(),
         description: description.trim() || undefined
       });
-      toast.success('¡Fondo comunitario creado exitosamente!');
+      toast.success('Fondo comunitario creado exitosamente');
       handleClose();
       onSuccess?.();
     } catch (error: any) {
@@ -71,14 +71,14 @@ export function CreateFundDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-        <div className='p-5 pb-4 border-b bg-emerald-500/10 text-emerald-950 dark:text-emerald-50'>
+      <DialogContent className='flex max-h-[92dvh] flex-col overflow-hidden rounded-xl p-0 sm:max-w-[480px]'>
+        <div className='shrink-0 border-b bg-muted/20 px-5 py-4'>
           <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-            <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'>
-              <PiggyBank className='h-5 w-5' />
+            <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-background text-foreground'>
+              <PiggyBank className='h-5 w-5 text-primary' />
             </div>
-            <div className='flex flex-1 flex-col gap-0.5'>
-              <DialogTitle className='text-base font-semibold'>
+            <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+              <DialogTitle className='text-base font-semibold tracking-tight'>
                 Nuevo Fondo Comunitario
               </DialogTitle>
               <DialogDescription className='text-xs text-muted-foreground'>
@@ -88,8 +88,8 @@ export function CreateFundDialog({
           </DialogHeader>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className='p-5 space-y-4 text-sm'>
+        <form onSubmit={handleSubmit} className='flex flex-1 flex-col overflow-hidden'>
+          <div className='flex-1 space-y-4 overflow-y-auto p-5 text-sm'>
             <div className='space-y-1.5'>
               <Label htmlFor='fundName' className='font-semibold text-xs'>
                 Nombre del Fondo <span className='text-destructive'>*</span>
@@ -119,26 +119,31 @@ export function CreateFundDialog({
             </div>
           </div>
 
-          <DialogFooter className='p-4 border-t bg-muted/20 gap-2 sm:gap-0'>
+          <DialogFooter className='mx-0 mb-0 shrink-0 flex-row items-center justify-end gap-2 border-t bg-muted/20 px-5 py-3.5'>
             <Button
               type='button'
               variant='outline'
+              size='sm'
               onClick={handleClose}
               disabled={isSubmitting}
+              className='h-9 px-4'
             >
               Cancelar
             </Button>
             <Button
               type='submit'
-              className='bg-emerald-600 hover:bg-emerald-700 text-white'
+              size='sm'
+              className='h-9 px-4 font-semibold'
               disabled={isSubmitting || !name.trim()}
             >
               {isSubmitting ? (
-                <Loader2 className='mr-2 size-4 animate-spin' />
+                <>
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                  Creando...
+                </>
               ) : (
-                <Sparkles className='mr-2 size-4' />
+                'Crear fondo'
               )}
-              Crear Fondo
             </Button>
           </DialogFooter>
         </form>

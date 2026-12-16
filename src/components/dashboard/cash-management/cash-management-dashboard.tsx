@@ -16,14 +16,10 @@ import {
 } from '@/components/ui/dialog';
 import {
   Plus,
-  DollarSign,
   TrendingUp,
   TrendingDown,
   Receipt,
-  History,
-  Lock,
-  Sparkles,
-  Wallet
+  History
 } from 'lucide-react';
 import { ActiveCashRegisterWrapper } from './active-cash-register-wrapper';
 import { CashRegistersHistoryTable } from './cash-registers-history-table';
@@ -36,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cashRegisterService } from '@/services/cash-register';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export function CashManagementDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -95,131 +92,135 @@ export function CashManagementDashboard() {
         </div>
         <Separator />
 
-        {/* 4 Financial KPI Metric Summary Cards */}
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          {/* Card 1: Register Status */}
-          <Card
-            className='cursor-pointer transition-all hover:shadow-md hover:border-primary/40'
+        {/* Flat Typographic KPI Summary Strip */}
+        <div className='grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-xl border bg-card overflow-hidden'>
+          {/* 1. Estado de Caja */}
+          <button
+            type='button'
             onClick={() => setActiveTab('overview')}
+            className='p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer'
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Estado de Caja</CardTitle>
-              <Wallet className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {loadingRegister ? (
-                <Skeleton className='h-7 w-20' />
-              ) : activeRegister ? (
-                <div className='flex items-center gap-2'>
-                  <span className='h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' />
-                  <div className='text-lg font-bold text-emerald-600 dark:text-emerald-400'>
-                    Abierta
-                  </div>
-                </div>
-              ) : (
-                <div className='flex items-center gap-2'>
-                  <span className='h-2.5 w-2.5 rounded-full bg-zinc-400 dark:bg-zinc-600' />
-                  <div className='text-lg font-bold text-muted-foreground'>
-                    Cerrada
-                  </div>
-                </div>
-              )}
-              <CardDescription className='text-xs'>
-                {activeRegister
-                  ? `Iniciada con $${initialAmount.toFixed(2)}`
-                  : 'Requiere apertura para cobros'}
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Estado de Caja
+            </span>
+            {loadingRegister ? (
+              <Skeleton className='mt-2 h-7 w-20' />
+            ) : (
+              <div className='mt-2 flex items-center gap-2'>
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full shrink-0',
+                    activeRegister ? 'bg-emerald-500' : 'bg-zinc-400 dark:bg-zinc-600'
+                  )}
+                />
+                <span className='text-lg sm:text-xl font-bold tracking-tight text-foreground'>
+                  {activeRegister ? 'Abierta' : 'Cerrada'}
+                </span>
+              </div>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground truncate'>
+              {activeRegister
+                ? `Iniciada con $${initialAmount.toFixed(2)}`
+                : 'Requiere apertura para cobros'}
+            </p>
+          </button>
 
-          {/* Card 2: Current Register Balance */}
-          <Card
-            className='cursor-pointer transition-all hover:shadow-md hover:border-primary/40'
+          {/* 2. Saldo en Caja */}
+          <button
+            type='button'
             onClick={() => setActiveTab('overview')}
+            className='p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer'
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Saldo en Caja</CardTitle>
-              <DollarSign className='h-4 w-4 text-primary' />
-            </CardHeader>
-            <CardContent>
-              {loadingRegister ? (
-                <Skeleton className='h-7 w-24' />
-              ) : (
-                <div className='text-2xl font-bold text-primary'>
-                  ${finalAmount.toFixed(2)}
-                </div>
-              )}
-              <CardDescription className='text-xs'>
-                Efectivo acumulado en sesión
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Saldo en Caja
+            </span>
+            {loadingRegister ? (
+              <Skeleton className='mt-2 h-7 w-24' />
+            ) : (
+              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                ${finalAmount.toFixed(2)}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Efectivo acumulado en sesión
+            </p>
+          </button>
 
-          {/* Card 3: Total Incomes */}
-          <Card
-            className='cursor-pointer transition-all hover:shadow-md hover:border-primary/40'
+          {/* 3. Ingresos */}
+          <button
+            type='button'
             onClick={() => setActiveTab('incomes')}
+            className='p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer'
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Ingresos Sesión</CardTitle>
-              <TrendingUp className='h-4 w-4 text-emerald-500' />
-            </CardHeader>
-            <CardContent>
-              {loadingIncomes ? (
-                <Skeleton className='h-7 w-20' />
-              ) : (
-                <div className='text-2xl font-bold text-emerald-600 dark:text-emerald-400'>
-                  +${totalIncomesAmount.toFixed(2)}
-                </div>
-              )}
-              <CardDescription className='text-xs'>
-                {incomesData?.total ?? 0} registros de ingreso
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Ingresos Sesión
+            </span>
+            {loadingIncomes ? (
+              <Skeleton className='mt-2 h-7 w-20' />
+            ) : (
+              <p
+                className={cn(
+                  'mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums',
+                  totalIncomesAmount > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-foreground'
+                )}
+              >
+                {totalIncomesAmount > 0 ? '+' : ''}${totalIncomesAmount.toFixed(2)}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              {incomesData?.total ?? 0} registros de ingreso
+            </p>
+          </button>
 
-          {/* Card 4: Total Expenses */}
-          <Card
-            className='cursor-pointer transition-all hover:shadow-md hover:border-primary/40'
+          {/* 4. Gastos */}
+          <button
+            type='button'
             onClick={() => setActiveTab('expenses')}
+            className='p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer'
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Gastos Registrados</CardTitle>
-              <TrendingDown className='h-4 w-4 text-rose-500' />
-            </CardHeader>
-            <CardContent>
-              {loadingExpenses ? (
-                <Skeleton className='h-7 w-20' />
-              ) : (
-                <div className='text-2xl font-bold text-rose-600 dark:text-rose-400'>
-                  -${totalExpensesAmount.toFixed(2)}
-                </div>
-              )}
-              <CardDescription className='text-xs'>
-                {expensesData?.total ?? 0} egresos contabilizados
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Gastos Registrados
+            </span>
+            {loadingExpenses ? (
+              <Skeleton className='mt-2 h-7 w-20' />
+            ) : (
+              <p
+                className={cn(
+                  'mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums',
+                  totalExpensesAmount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-foreground'
+                )}
+              >
+                {totalExpensesAmount > 0 ? '-' : ''}${totalExpensesAmount.toFixed(2)}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              {expensesData?.total ?? 0} egresos contabilizados
+            </p>
+          </button>
         </div>
 
         {/* Tabs Navigation */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className='w-full space-y-4'>
-          <div className='border-b pb-1'>
-            <TabsList className='inline-flex h-9 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground'>
-              <TabsTrigger value='overview' className='flex items-center gap-1.5 text-xs px-3'>
-                <Receipt className='h-3.5 w-3.5' />
+          <div className='border-b pb-2'>
+            <TabsList className='grid grid-cols-2 sm:inline-flex !h-auto sm:!h-9 w-full sm:w-auto items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground gap-1'>
+              <TabsTrigger value='overview' className='flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 sm:py-1'>
+                <Receipt className='h-3.5 w-3.5 shrink-0' />
                 <span>Caja Activa</span>
               </TabsTrigger>
-              <TabsTrigger value='incomes' className='flex items-center gap-1.5 text-xs px-3'>
-                <TrendingUp className='h-3.5 w-3.5' />
+              <TabsTrigger value='incomes' className='flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 sm:py-1'>
+                <TrendingUp className='h-3.5 w-3.5 shrink-0' />
                 <span>Ingresos</span>
               </TabsTrigger>
-              <TabsTrigger value='expenses' className='flex items-center gap-1.5 text-xs px-3'>
-                <TrendingDown className='h-3.5 w-3.5' />
+              <TabsTrigger value='expenses' className='flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 sm:py-1'>
+                <TrendingDown className='h-3.5 w-3.5 shrink-0' />
                 <span>Gastos</span>
               </TabsTrigger>
-              <TabsTrigger value='history' className='flex items-center gap-1.5 text-xs px-3'>
-                <History className='h-3.5 w-3.5' />
+              <TabsTrigger value='history' className='flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 sm:py-1'>
+                <History className='h-3.5 w-3.5 shrink-0' />
                 <span>Historial</span>
               </TabsTrigger>
             </TabsList>
@@ -256,33 +257,21 @@ export function CashManagementDashboard() {
                   Nuevo Ingreso
                 </Button>
               </CardHeader>
-              <CardContent className='p-6 pt-5'>
+              <CardContent className='p-4 sm:p-6 pt-4 sm:pt-5'>
                 <IncomesTable onRefresh={handleRefresh} />
               </CardContent>
             </Card>
 
             <Dialog open={incomeDialogOpen} onOpenChange={setIncomeDialogOpen}>
               <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-                <div className='p-6 pb-4 border-b bg-emerald-500/5'>
-                  <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-xs'>
-                      <TrendingUp className='h-5 w-5' />
-                    </div>
-                    <div className='flex flex-1 flex-col gap-1'>
-                      <div className='flex items-center gap-2'>
-                        <DialogTitle className='text-lg font-semibold tracking-tight'>
-                          Registrar Ingreso
-                        </DialogTitle>
-                        <Badge variant='outline' className='border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-[10px]'>
-                          Ingreso
-                        </Badge>
-                      </div>
-                      <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                        Registra un cobro o entrada extraordinaria en la caja activa.
-                      </DialogDescription>
-                    </div>
-                  </DialogHeader>
-                </div>
+                <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+                  <DialogTitle className='text-lg font-semibold tracking-tight'>
+                    Registrar Ingreso
+                  </DialogTitle>
+                  <DialogDescription className='text-xs text-muted-foreground'>
+                    Registra un cobro o entrada extraordinaria en la caja activa.
+                  </DialogDescription>
+                </DialogHeader>
                 <div className='p-6 pt-4'>
                   <CreateIncomeForm
                     onSuccess={() => {
@@ -322,33 +311,21 @@ export function CashManagementDashboard() {
                   Nuevo Gasto
                 </Button>
               </CardHeader>
-              <CardContent className='p-6 pt-5'>
+              <CardContent className='p-4 sm:p-6 pt-4 sm:pt-5'>
                 <ExpensesTable onRefresh={handleRefresh} />
               </CardContent>
             </Card>
 
             <Dialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen}>
               <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-                <div className='p-6 pb-4 border-b bg-rose-500/5'>
-                  <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 shadow-xs'>
-                      <TrendingDown className='h-5 w-5' />
-                    </div>
-                    <div className='flex flex-1 flex-col gap-1'>
-                      <div className='flex items-center gap-2'>
-                        <DialogTitle className='text-lg font-semibold tracking-tight'>
-                          Registrar Gasto
-                        </DialogTitle>
-                        <Badge variant='outline' className='border-rose-500/30 text-rose-600 bg-rose-500/10 text-[10px]'>
-                          Egreso
-                        </Badge>
-                      </div>
-                      <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                        Registra una salida de efectivo justificada en la caja activa.
-                      </DialogDescription>
-                    </div>
-                  </DialogHeader>
-                </div>
+                <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+                  <DialogTitle className='text-lg font-semibold tracking-tight'>
+                    Registrar Gasto
+                  </DialogTitle>
+                  <DialogDescription className='text-xs text-muted-foreground'>
+                    Registra una salida de efectivo justificada en la caja activa.
+                  </DialogDescription>
+                </DialogHeader>
                 <div className='p-6 pt-4'>
                   <CreateExpenseForm
                     onSuccess={() => {
@@ -373,7 +350,7 @@ export function CashManagementDashboard() {
                   Consulta de aperturas, cierres anteriores y auditoría de recaudación por fecha.
                 </CardDescription>
               </CardHeader>
-              <CardContent className='p-6 pt-5'>
+              <CardContent className='p-4 sm:p-6 pt-4 sm:pt-5'>
                 <CashRegistersHistoryTable key={refreshKey} />
               </CardContent>
             </Card>

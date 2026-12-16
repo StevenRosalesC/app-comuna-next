@@ -5,11 +5,15 @@ import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Paragraph } from '../ui/atoms/paragraph';
 import { SubTitle } from '../ui/atoms/sub-title';
+import { SiteSettings } from 'types';
 
-export default function LocationSection() {
+export default function LocationSection({ settings }: { settings?: SiteSettings }) {
   const [copied, setCopied] = useState(false);
   const address =
+    settings?.contactAddress ||
     'Santa Elena, Parroquia Colonche, Bambil Collao - Barrio 3 de Noviembre - Frente a la cancha de uso múltiple, Ecuador.';
+  const contactEmail = settings?.contactEmail || '22defebrerobambil@gmail.com';
+  const mapsUrl = settings?.mapsUrl || 'https://goo.gl/maps/2Qn6Qn6Qn6Qn6Qn6A';
   const handleCopy = () => {
     navigator.clipboard.writeText(address);
     setCopied(true);
@@ -41,10 +45,10 @@ export default function LocationSection() {
                 </p>
                 <Link
                   className='font-semibold text-primary hover:underline'
-                  href='mailto:22defebrerobambil@gmail.com'
+                  href={`mailto:${contactEmail}`}
                   aria-label='Enviar correo a la comuna'
                 >
-                  22defebrerobambil@gmail.com
+                  {contactEmail}
                 </Link>
               </div>
 
@@ -57,12 +61,7 @@ export default function LocationSection() {
                 <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
                   <Button
                     className='w-full sm:w-auto'
-                    onClick={() =>
-                      window.open(
-                        'https://goo.gl/maps/2Qn6Qn6Qn6Qn6Qn6A',
-                        '_blank'
-                      )
-                    }
+                    onClick={() => window.open(mapsUrl, '_blank')}
                     aria-label='Abrir ubicación en Google Maps'
                   >
                     Ver en Google Maps

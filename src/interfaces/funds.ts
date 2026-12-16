@@ -63,12 +63,32 @@ export interface GetFundMovementsParams {
   search?: string;
 }
 
+export interface GetFundsParams {
+  limit?: number;
+  offset?: number;
+  search?: string;
+}
+
+export interface FundsSummary {
+  totalBalance: number;
+  fundsCount: number;
+  totalMovements: number;
+}
+
+export interface FundMovementsSummary {
+  totalIncomes: number;
+  totalExpenses: number;
+  totalCount: number;
+}
+
 export interface PaginatedFundsResponse {
   data: Fund[];
   count: number;
+  summary?: FundsSummary;
 }
 
 export interface PaginatedFundMovementsResponse {
   data: FundMovement[];
   count: number;
+  summary?: FundMovementsSummary;
 }

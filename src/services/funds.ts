@@ -4,6 +4,7 @@ import {
   CreateFundDto,
   UpdateFundDto,
   CreateFundMovementDto,
+  GetFundsParams,
   GetFundMovementsParams,
   PaginatedFundsResponse,
   PaginatedFundMovementsResponse
@@ -20,6 +21,32 @@ class FundsService {
       return data;
     }
     return data?.data || data?.funds || [];
+  }
+
+  /**
+   * Get paginated community funds with summary
+   */
+  async getFundsPaginated(
+    params: GetFundsParams = {}
+  ): Promise<PaginatedFundsResponse> {
+    const queryParams = new URLSearchParams();
+    if (params.limit !== undefined) queryParams.append('limit', String(params.limit));
+    if (params.offset !== undefined) queryParams.append('offset', String(params.offset));
+    if (params.search) queryParams.append('search', params.search);
+
+    const { data } = await apiCommunity.get<any>(
+      `/funds?${queryParams.toString()}`
+    );
+
+    if (Array.isArray(data)) {
+      return { data, count: data.length };
+    }
+    const list = data?.data || data?.funds || [];
+    return {
+      data: list,
+      count: data?.count ?? list.length,
+      summary: data?.summary
+    };
   }
 
   /**
@@ -70,7 +97,8 @@ class FundsService {
     }
     return {
       data: data?.data || data?.movements || [],
-      count: data?.count ?? (data?.data || []).length
+      count: data?.count ?? (data?.data || []).length,
+      summary: data?.summary
     };
   }
 

@@ -133,6 +133,8 @@ export interface GetCollectionsParams {
   search?: string;
   collectionStatus?: CollectionStatus | string;
   reasonType?: CollectionReasonType | string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface GetContributionsParams {

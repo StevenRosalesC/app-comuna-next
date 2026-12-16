@@ -1,5 +1,9 @@
 import apiCommunity from '@/utils/communityApi';
 
+export type NeighborhoodGeometry =
+  | { type: 'Point'; coordinates: [number, number] }
+  | { type: 'Polygon'; coordinates: number[][][] };
+
 export interface NeighborhoodImage {
   imageId: string;
   url: string;
@@ -8,6 +12,8 @@ export interface NeighborhoodImage {
 export interface Neighborhood {
   neighborhoodId: string;
   neighborhoodName: string;
+  geometry?: NeighborhoodGeometry | null;
+  color?: string | null;
   persons?: Person[];
   images?: NeighborhoodImage[];
   _count?: {
@@ -17,10 +23,14 @@ export interface Neighborhood {
 
 export interface CreateNeighborhoodDto {
   neighborhoodName: string;
+  geometry?: NeighborhoodGeometry | null;
+  color?: string | null;
 }
 
 export interface UpdateNeighborhoodDto {
-  neighborhoodName: string;
+  neighborhoodName?: string;
+  geometry?: NeighborhoodGeometry | null;
+  color?: string | null;
 }
 
 export interface PaginationResponse<T> {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Polygon } from 'geojson';
 import {
   Compass,
@@ -59,7 +59,7 @@ import {
   LandPlotStatus,
   UpdateLandPlotPayload
 } from '@/interfaces/land-plots';
-import { neighborhoodsService } from '@/services/neighborhoods';
+import { NeighborhoodGeometry, neighborhoodsService } from '@/services/neighborhoods';
 import { usePermissionsStore } from '@/store/permissionsStore';
 import { DrawerMode, LandPlotDrawer } from './land-plot-drawer';
 import type { FocusPlotRequest } from './land-plots-map';
@@ -81,8 +81,14 @@ export function LandPlotsView() {
     modulePermissions?.includes(ValidActions.UPDATE_LAND_PLOT) ?? false;
   const canDelete =
     modulePermissions?.includes(ValidActions.DELETE_LAND_PLOT) ?? false;
+  const queryClient = useQueryClient();
   const canExport =
     modulePermissions?.includes(ValidActions.EXPORT_LAND_PLOTS) ?? false;
+  const adminPermissions = permissions?.[ValidModules.ADMIN];
+  const canManageNeighborhoods =
+    (adminPermissions?.includes(ValidActions.UPDATE_NEIGHBORHOOD) ||
+      adminPermissions?.includes(ValidActions.UPDATE)) ??
+    false;
 
   // Filters & view state
   const [viewTab, setViewTab] = useState<'map' | 'list'>('map');
@@ -324,6 +330,36 @@ export function LandPlotsView() {
     }
   }, [drawMode, resetDrawState]);
 
+  const handleSaveNeighborhoodGeometry = useCallback(
+    async (
+      neighborhoodId: string,
+      geometry: NeighborhoodGeometry | null,
+      color?: string | null
+    ) => {
+      try {
+        await neighborhoodsService.updateNeighborhood(neighborhoodId, {
+          geometry,
+          ...(color !== undefined ? { color } : {})
+        });
+        await queryClient.invalidateQueries({ queryKey: ['neighborhoods-select'] });
+        await queryClient.invalidateQueries({ queryKey: ['neighborhoods'] });
+        toast.success(
+          geometry
+            ? geometry.type === 'Point'
+              ? 'Ubicación del barrio guardada'
+              : 'Límite del barrio guardado'
+            : 'Ubicación del barrio eliminada'
+        );
+      } catch (err: any) {
+        toast.error(
+          err?.response?.data?.message ||
+            'No se pudo actualizar la ubicación del barrio'
+        );
+      }
+    },
+    [queryClient]
+  );
+
   const handleExportGeoJson = useCallback(() => {
     if (!geoJson || geoJson.features.length === 0) {
       toast.info('No hay terrenos con polígono para exportar con los filtros actuales.');
@@ -561,6 +597,9 @@ export function LandPlotsView() {
             draftMetrics={draftMetrics}
             hasDraftGeometry={Boolean(draftGeometry)}
             isSavingGeometry={updateMutation.isPending}
+            neighborhoods={neighborhoodsData?.neighborhoods ?? []}
+            canManageNeighborhoods={canManageNeighborhoods}
+            onSaveNeighborhoodGeometry={handleSaveNeighborhoodGeometry}
           />
         </div>
 

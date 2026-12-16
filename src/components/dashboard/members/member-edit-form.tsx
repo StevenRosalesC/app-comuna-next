@@ -36,6 +36,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 
@@ -172,13 +173,21 @@ export default function MemberEditForm({ memberId }: { memberId: string }) {
         member.status === 1
       );
 
+      const rawGender = member.person.gender as unknown;
+      const normalizedGender =
+        rawGender === 1 || rawGender === '1' || rawGender === 'M'
+          ? '1'
+          : rawGender === 2 || rawGender === '2' || rawGender === 'F'
+            ? '2'
+            : '';
+
       form.reset({
         firstName: member.person.firstName,
         lastName: member.person.lastName,
         identification: member.person.identification,
         email: member.person.email ?? null,
         phoneNumber: member.person.phoneNumber ?? null,
-        gender: member.person.gender.toString(),
+        gender: normalizedGender,
         birthDate: new Date(member.person.birthDate),
         houseNumber: member.houseNumber ?? '',
         status: isMemberActive,
@@ -305,11 +314,12 @@ export default function MemberEditForm({ memberId }: { memberId: string }) {
                 <FormItem>
                   <FormLabel>Género</FormLabel>
                   <Select
+                    key={field.value || 'gender-empty'}
                     onValueChange={field.onChange}
-                    value={field.value?.toString()}
+                    value={field.value || ''}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className='w-full'>
                         <SelectValue placeholder='Seleccione un género' />
                       </SelectTrigger>
                     </FormControl>
@@ -339,7 +349,7 @@ export default function MemberEditForm({ memberId }: { memberId: string }) {
                           )}
                         >
                           {field.value ? (
-                            format(field.value, 'PPP')
+                            format(field.value, 'PPP', { locale: es })
                           ) : (
                             <span>Elige una fecha</span>
                           )}
@@ -352,6 +362,7 @@ export default function MemberEditForm({ memberId }: { memberId: string }) {
                         mode='single'
                         selected={field.value}
                         onSelect={field.onChange}
+                        locale={es}
                         disabled={(date) =>
                           date > new Date() || date < new Date('1900-01-01')
                         }

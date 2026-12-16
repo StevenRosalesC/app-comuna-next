@@ -46,6 +46,11 @@ export interface SiteLeader {
   role: string;
 }
 
+export interface SiteFaq {
+  question: string;
+  answer: string;
+}
+
 export interface SiteSettings {
   id: string;
   heroBadge: string;
@@ -56,6 +61,7 @@ export interface SiteSettings {
   heroLocationSublabel: string;
   authoritiesImageUrl: string;
   leaders: SiteLeader[];
+  faqs?: SiteFaq[];
   contactEmail: string;
   contactAddress: string;
   mapsUrl: string;

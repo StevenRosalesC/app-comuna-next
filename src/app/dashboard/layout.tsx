@@ -1,6 +1,7 @@
 import KBar from '@/components/kbar';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
+import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { auth } from '@/lib/auth';
 import type { Metadata } from 'next';
@@ -33,7 +34,7 @@ export default async function DashboardLayout({
           <SidebarInset>
             <Header />
             {/* page main content */}
-            <div className='container mx-auto max-w-350 px-2 sm:px-4'>
+            <div className='container mx-auto max-w-350 px-2 sm:px-4 pb-20 md:pb-4'>
               <ErrorBoundary>
                 <MobileErrorFallback>
                   {children}
@@ -41,6 +42,7 @@ export default async function DashboardLayout({
               </ErrorBoundary>
             </div>
             {/* page main content ends */}
+            <MobileBottomNav />
           </SidebarInset>
         </SidebarProvider>
       </KBar>

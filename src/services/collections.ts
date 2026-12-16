@@ -56,6 +56,12 @@ class CollectionsService {
     if (params.reasonType && params.reasonType !== 'ALL') {
       queryParams.append('reasonType', params.reasonType);
     }
+    if (params.startDate) {
+      queryParams.append('startDate', params.startDate);
+    }
+    if (params.endDate) {
+      queryParams.append('endDate', params.endDate);
+    }
 
     const { data } = await apiCommunity.get<any>(
       `/collections?${queryParams.toString()}`

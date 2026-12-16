@@ -10,11 +10,13 @@ import RequirementsTable from './dashboard/admin/requirements-table';
 import AnnualFeesTable from './dashboard/admin/annual-fees-table';
 import DocumentTypesTable from './dashboard/admin/document-types-table';
 import NeighborhoodsTable from './dashboard/admin/neighborhoods-table';
+import SiteSettingsForm from './dashboard/admin/site-settings-form';
 import {
   ClipboardCheck,
   CircleDollarSign,
   IdCard,
-  Building2
+  Building2,
+  Globe
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { requirementsService } from '@/services/requirements';
@@ -164,22 +166,26 @@ export default function AdminView() {
           onValueChange={setActiveTab}
           className='w-full space-y-4'
         >
-          <TabsList className='grid w-full grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2'>
-            <TabsTrigger value='requirements' className='flex items-center gap-2'>
+          <TabsList className='grid w-full grid-cols-2 gap-1 sm:grid-cols-5 sm:gap-2 !h-auto'>
+            <TabsTrigger value='requirements' className='flex items-center gap-2 py-2'>
               <ClipboardCheck className='h-4 w-4' />
               <span>Requisitos</span>
             </TabsTrigger>
-            <TabsTrigger value='annual-fees' className='flex items-center gap-2'>
+            <TabsTrigger value='annual-fees' className='flex items-center gap-2 py-2'>
               <CircleDollarSign className='h-4 w-4' />
               <span>Cuotas Anuales</span>
             </TabsTrigger>
-            <TabsTrigger value='document-types' className='flex items-center gap-2'>
+            <TabsTrigger value='document-types' className='flex items-center gap-2 py-2'>
               <IdCard className='h-4 w-4' />
               <span>Tipos de Documentos</span>
             </TabsTrigger>
-            <TabsTrigger value='neighborhoods' className='flex items-center gap-2'>
+            <TabsTrigger value='neighborhoods' className='flex items-center gap-2 py-2'>
               <Building2 className='h-4 w-4' />
               <span>Barrios</span>
+            </TabsTrigger>
+            <TabsTrigger value='site-settings' className='flex items-center gap-2 py-2 col-span-2 sm:col-span-1'>
+              <Globe className='h-4 w-4' />
+              <span>Página de Inicio</span>
             </TabsTrigger>
           </TabsList>
 
@@ -217,6 +223,11 @@ export default function AdminView() {
                 <NeighborhoodsTable />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Tab 5: Site Settings */}
+          <TabsContent value='site-settings' className='space-y-4'>
+            <SiteSettingsForm />
           </TabsContent>
         </Tabs>
       </div>

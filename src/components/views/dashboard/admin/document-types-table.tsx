@@ -21,6 +21,14 @@ import {
   TableRow,
   TableCell
 } from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Icons } from '@/components/icons';
 import {
   Tooltip,
@@ -44,19 +52,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Plus,
+  MoreVertical,
   RotateCw,
-  Files,
   Loader2,
   Save,
-  Sparkles,
-  FileText,
   FileCheck,
   Pencil,
   Trash2
 } from 'lucide-react';
 import { usePermissionsStore } from '@/store/permissionsStore';
 import { ValidActions, ValidModules } from '@/constants/permissions';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { documentTypesService } from '@/services/document-types';
 import { DocumentType } from '@/interfaces/document-types';
 import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
@@ -90,7 +96,8 @@ export default function DocumentTypesTable() {
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['documentTypes', { pageSize, pageIndex, debouncedSearch }],
     queryFn: () =>
-      documentTypesService.list(pageSize, pageIndex * pageSize, debouncedSearch)
+      documentTypesService.list(pageSize, pageIndex * pageSize, debouncedSearch),
+    placeholderData: keepPreviousData
   });
   const documentTypes = useMemo(() => data?.data ?? [], [data]);
   const totalCount = useMemo(() => data?.count ?? 0, [data]);
@@ -219,7 +226,85 @@ export default function DocumentTypesTable() {
         />
       </div>
 
-      <div className='rounded-md border'>
+      {/* Mobile Card View */}
+      <div className='space-y-3 md:hidden'>
+        {isLoading ? (
+          Array.from({ length: pageSize }).map((_, i) => (
+            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+              <div className='flex items-center justify-between'>
+                <Skeleton className='h-4 w-36' />
+                <Skeleton className='h-5 w-16 rounded-full' />
+              </div>
+              <Skeleton className='h-3 w-24' />
+            </div>
+          ))
+        ) : documentTypes && documentTypes.length > 0 ? (
+          documentTypes.map((docType: DocumentType) => (
+            <div key={docType.documentTypeId} className='rounded-xl border bg-card p-4'>
+              <div className='flex items-start justify-between gap-2'>
+                <div className='min-w-0 flex-1'>
+                  <p className='font-semibold text-sm text-foreground break-words'>
+                    {docType.name}
+                  </p>
+                  <p className='mt-0.5 text-xs text-muted-foreground font-mono'>
+                    {docType.alias}
+                  </p>
+                  <div className='mt-2'>
+                    <Badge variant={docType.status ? 'default' : 'secondary'}>
+                      {docType.status ? 'Activo' : 'Inactivo'}
+                    </Badge>
+                  </div>
+                </div>
+
+                {(canUpdateDocumentType || canDeleteDocumentType) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                        aria-label='Acciones de tipo de documento'
+                      >
+                        <MoreVertical className='h-4 w-4' />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end'>
+                      {canUpdateDocumentType && (
+                        <DropdownMenuItem onClick={() => openModal(docType)}>
+                          <Pencil className='mr-2 h-4 w-4' />
+                          Editar
+                        </DropdownMenuItem>
+                      )}
+                      {canUpdateDocumentType && canDeleteDocumentType && (
+                        <DropdownMenuSeparator />
+                      )}
+                      {canDeleteDocumentType && (
+                        <DropdownMenuItem
+                          className='text-destructive focus:text-destructive'
+                          onClick={() => {
+                            setDeleteDocType(docType);
+                            setDeleteModalOpen(true);
+                          }}
+                        >
+                          <Trash2 className='mr-2 h-4 w-4' />
+                          Eliminar
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
+            No se encontraron tipos de documentos
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className='hidden md:block rounded-xl border overflow-hidden'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -320,46 +405,16 @@ export default function DocumentTypesTable() {
       {/* Unified Add/Edit Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-          {/* Enhanced Header */}
-          <div className={`p-6 pb-4 border-b ${editDocType ? 'bg-amber-500/5' : 'bg-primary/5'}`}>
-            <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
-                  editDocType
-                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'border-primary/20 bg-primary/10 text-primary'
-                }`}
-              >
-                {editDocType ? (
-                  <FileText className='h-5 w-5' />
-                ) : (
-                  <Sparkles className='h-5 w-5' />
-                )}
-              </div>
-              <div className='flex flex-1 flex-col gap-1'>
-                <div className='flex items-center gap-2'>
-                  <DialogTitle className='text-lg font-semibold tracking-tight'>
-                    {editDocType ? 'Editar Tipo de Documento' : 'Nuevo Tipo de Documento'}
-                  </DialogTitle>
-                  <Badge
-                    variant='outline'
-                    className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 ${
-                      editDocType
-                        ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10'
-                        : 'border-primary/30 text-primary bg-primary/10'
-                    }`}
-                  >
-                    {editDocType ? 'Edición' : 'Creación'}
-                  </Badge>
-                </div>
-                <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                  {editDocType
-                    ? 'Actualiza el nombre y estado del documento oficial.'
-                    : 'Registra un nuevo tipo de documento para trámites comunales.'}
-                </DialogDescription>
-              </div>
-            </DialogHeader>
-          </div>
+          <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+            <DialogTitle className='text-lg font-semibold tracking-tight'>
+              {editDocType ? 'Editar Tipo de Documento' : 'Nuevo Tipo de Documento'}
+            </DialogTitle>
+            <DialogDescription className='text-xs text-muted-foreground'>
+              {editDocType
+                ? 'Actualiza el nombre y estado del documento oficial.'
+                : 'Registra un nuevo tipo de documento para trámites comunales.'}
+            </DialogDescription>
+          </DialogHeader>
 
           {/* Form Body */}
           <div className='p-6 pt-4'>
@@ -416,7 +471,7 @@ export default function DocumentTypesTable() {
                     </FormItem>
                   )}
                 />
-                <DialogFooter className='gap-2 sm:gap-0 pt-2 border-t mt-4'>
+                <DialogFooter className='gap-2 pt-4 border-t mt-4 mx-0 mb-0'>
                   <Button
                     type='button'
                     variant='outline'
@@ -424,11 +479,7 @@ export default function DocumentTypesTable() {
                   >
                     Cancelar
                   </Button>
-                  <Button
-                    type='submit'
-                    disabled={mutation.isPending}
-                    className={editDocType ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}
-                  >
+                  <Button type='submit' disabled={mutation.isPending}>
                     {mutation.isPending ? (
                       <Loader2 className='mr-2 size-4 animate-spin' />
                     ) : editDocType ? (

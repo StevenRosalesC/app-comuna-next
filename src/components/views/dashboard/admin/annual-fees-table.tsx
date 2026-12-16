@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,14 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Icons } from '@/components/icons';
 import {
   getAnnualFees,
@@ -43,15 +51,14 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { AxiosError } from 'axios';
 import {
   RotateCw,
+  MoreVertical,
   Plus,
   DollarSign,
   Loader2,
   Save,
-  Sparkles,
   Tag,
   FileText,
   Calendar,
-  CircleDollarSign,
   Pencil,
   Trash2
 } from 'lucide-react';
@@ -132,7 +139,8 @@ export default function AnnualFeesTable() {
         offset: pageIndex * pageSize,
         search: debouncedSearch,
         year: year ? Number(year) : undefined
-      })
+      }),
+    placeholderData: keepPreviousData
   });
 
   const annualFees = useMemo(() => data?.data ?? [], [data]);
@@ -271,7 +279,100 @@ export default function AnnualFeesTable() {
         />
       </div>
 
-      <div className='rounded-md border'>
+      {/* Mobile Card View */}
+      <div className='space-y-3 md:hidden'>
+        {isLoading ? (
+          Array.from({ length: pageSize }).map((_, i) => (
+            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+              <div className='flex items-center justify-between'>
+                <Skeleton className='h-4 w-36' />
+                <Skeleton className='h-5 w-16 rounded-full' />
+              </div>
+              <div className='flex items-center justify-between'>
+                <Skeleton className='h-3 w-24' />
+                <Skeleton className='h-5 w-14' />
+              </div>
+            </div>
+          ))
+        ) : annualFees.length > 0 ? (
+          annualFees.map((fee) => (
+            <div key={fee.feeId} className='rounded-xl border bg-card p-4'>
+              <div className='flex items-start justify-between gap-2'>
+                <div className='min-w-0 flex-1'>
+                  <div className='flex items-center gap-2 flex-wrap'>
+                    <p className='font-semibold text-sm text-foreground'>
+                      {fee.name}
+                    </p>
+                    <Badge variant='outline' className='text-xs tabular-nums'>
+                      {fee.year}
+                    </Badge>
+                    <Badge variant={fee.status ? 'default' : 'secondary'}>
+                      {fee.status ? 'Activo' : 'Inactivo'}
+                    </Badge>
+                  </div>
+                  {fee.description && (
+                    <p className='mt-1 text-xs text-muted-foreground break-words'>
+                      {fee.description}
+                    </p>
+                  )}
+                </div>
+
+                {(canUpdateAnnualFee || canDeleteAnnualFee) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                        aria-label='Acciones de cuota anual'
+                      >
+                        <MoreVertical className='h-4 w-4' />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align='end'>
+                      {canUpdateAnnualFee && (
+                        <DropdownMenuItem onClick={() => openModal(fee)}>
+                          <Pencil className='mr-2 h-4 w-4' />
+                          Editar
+                        </DropdownMenuItem>
+                      )}
+                      {canUpdateAnnualFee && canDeleteAnnualFee && (
+                        <DropdownMenuSeparator />
+                      )}
+                      {canDeleteAnnualFee && (
+                        <DropdownMenuItem
+                          className='text-destructive focus:text-destructive'
+                          onClick={() => {
+                            setDeleteFeeId(fee.feeId);
+                            setDeleteModalOpen(true);
+                          }}
+                        >
+                          <Trash2 className='mr-2 h-4 w-4' />
+                          Eliminar
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+
+              <div className='mt-3 flex items-center justify-between border-t pt-2.5 text-xs'>
+                <span className='text-muted-foreground'>Monto</span>
+                <span className='text-base font-bold tabular-nums text-foreground'>
+                  ${Number(fee.amount).toFixed(2)}
+                </span>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
+            No hay cuotas anuales registradas.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className='hidden md:block rounded-xl border overflow-hidden'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -295,7 +396,7 @@ export default function AnnualFeesTable() {
                   <TableCell className='text-muted-foreground'>
                     {fee.description || 'N/A'}
                   </TableCell>
-                  <TableCell className='font-semibold'>
+                  <TableCell className='font-semibold tabular-nums'>
                     ${Number(fee.amount).toFixed(2)}
                   </TableCell>
                   <TableCell>
@@ -303,7 +404,7 @@ export default function AnnualFeesTable() {
                       {fee.status ? 'Activo' : 'Inactivo'}
                     </Badge>
                   </TableCell>
-                  <TableCell>{fee.year}</TableCell>
+                  <TableCell className='tabular-nums'>{fee.year}</TableCell>
                   <TableCell className='text-right'>
                     <TooltipProvider>
                       <Tooltip>
@@ -377,46 +478,16 @@ export default function AnnualFeesTable() {
       {/* Modal for create/edit */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className='sm:max-w-[520px] p-0 overflow-hidden'>
-          {/* Enhanced Header */}
-          <div className={`p-6 pb-4 border-b ${editFee ? 'bg-amber-500/5' : 'bg-primary/5'}`}>
-            <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
-                  editFee
-                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'border-primary/20 bg-primary/10 text-primary'
-                }`}
-              >
-                {editFee ? (
-                  <CircleDollarSign className='h-5 w-5' />
-                ) : (
-                  <Sparkles className='h-5 w-5' />
-                )}
-              </div>
-              <div className='flex flex-1 flex-col gap-1'>
-                <div className='flex items-center gap-2'>
-                  <DialogTitle className='text-lg font-semibold tracking-tight'>
-                    {editFee ? 'Editar Cuota Anual' : 'Nueva Cuota Anual'}
-                  </DialogTitle>
-                  <Badge
-                    variant='outline'
-                    className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 ${
-                      editFee
-                        ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10'
-                        : 'border-primary/30 text-primary bg-primary/10'
-                    }`}
-                  >
-                    {editFee ? 'Edición' : 'Creación'}
-                  </Badge>
-                </div>
-                <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                  {editFee
-                    ? 'Actualiza los valores, monto y periodo de la cuota seleccionada.'
-                    : 'Ingresa los datos para registrar y parametrizar una nueva cuota anual.'}
-                </DialogDescription>
-              </div>
-            </DialogHeader>
-          </div>
+          <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+            <DialogTitle className='text-lg font-semibold tracking-tight'>
+              {editFee ? 'Editar Cuota Anual' : 'Nueva Cuota Anual'}
+            </DialogTitle>
+            <DialogDescription className='text-xs text-muted-foreground'>
+              {editFee
+                ? 'Actualiza los valores, monto y periodo de la cuota seleccionada.'
+                : 'Ingresa los datos para registrar y parametrizar una nueva cuota anual.'}
+            </DialogDescription>
+          </DialogHeader>
 
           {/* Form Body */}
           <div className='p-6 pt-4'>
@@ -549,7 +620,7 @@ export default function AnnualFeesTable() {
                     </FormItem>
                   )}
                 />
-                <DialogFooter className='gap-2 sm:gap-0 pt-2 border-t mt-4'>
+                <DialogFooter className='gap-2 pt-4 border-t mt-4 mx-0 mb-0'>
                   <Button
                     type='button'
                     variant='outline'
@@ -557,11 +628,7 @@ export default function AnnualFeesTable() {
                   >
                     Cancelar
                   </Button>
-                  <Button
-                    type='submit'
-                    disabled={mutation.isPending}
-                    className={editFee ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}
-                  >
+                  <Button type='submit' disabled={mutation.isPending}>
                     {mutation.isPending ? (
                       <Loader2 className='mr-2 size-4 animate-spin' />
                     ) : editFee ? (

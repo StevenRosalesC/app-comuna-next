@@ -57,7 +57,7 @@ export function MembersByNeighborhood({ dateRange }: MembersByNeighborhoodProps)
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Miembros por barrio</CardTitle>
-          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+          <div className="flex items-center space-x-2 text-sm text-muted-foreground tabular-nums">
             <Users className="h-4 w-4" />
             <span>Total: {totalMembers}</span>
           </div>
@@ -79,6 +79,13 @@ export function MembersByNeighborhood({ dateRange }: MembersByNeighborhoodProps)
               <Tooltip
                 formatter={(value) => [`${value ?? 0} miembros`, 'Miembros']}
                 labelFormatter={(label) => `Barrio: ${label}`}
+                contentStyle={{
+                  backgroundColor: 'hsl(var(--popover))',
+                  borderColor: 'hsl(var(--border))',
+                  borderRadius: '0.5rem',
+                  color: 'hsl(var(--popover-foreground))',
+                  fontSize: '0.75rem'
+                }}
               />
               <Bar
                 dataKey="members"

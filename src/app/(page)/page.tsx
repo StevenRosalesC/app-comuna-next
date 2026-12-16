@@ -88,7 +88,7 @@ export default async function HomePage() {
           "telephone": "+593 99 999 9999"
         }
       `}</script>
-      <HeroSection />
+      <HeroSection settings={data.siteSettings} />
       <TourismSection />
       <MiniCardsInfo
         data={{
@@ -103,9 +103,12 @@ export default async function HomePage() {
       ) : (
         <NoticesSection notices={[]} />
       )}
-      <OthersSection />
+      <OthersSection
+        settings={data.siteSettings}
+        neighborhoods={data.neighborhoodsImages}
+      />
       <FaqSection />
-      <LocationSection />
+      <LocationSection settings={data.siteSettings} />
     </>
   );
 }

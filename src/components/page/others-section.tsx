@@ -10,15 +10,35 @@ import {
   CarouselNext,
   CarouselPrevious
 } from '@/components/ui/carousel';
+import { NeighborhoodsImage, SiteSettings } from 'types';
+import { ZoomableImageTrigger } from '../ui/image-lightbox';
 
-export const OthersSection = () => {
-  const leaders = [
-    { name: 'Edison Catuto Tomalá', role: 'Presidente' },
-    { name: 'Karina Catuto Tomalá', role: 'Vicepresidente' },
-    { name: 'Jessenia Quirumbay Ramírez', role: 'Secretario' },
-    { name: 'Nathaly Tomalá Pozo', role: 'Tesorero' },
-    { name: 'Ernesto Tomalá Torres', role: 'Síndico' }
-  ];
+const DEFAULT_LEADERS = [
+  { name: 'Edison Catuto Tomalá', role: 'Presidente' },
+  { name: 'Karina Catuto Tomalá', role: 'Vicepresidente' },
+  { name: 'Jessenia Quirumbay Ramírez', role: 'Secretario' },
+  { name: 'Nathaly Tomalá Pozo', role: 'Tesorero' },
+  { name: 'Ernesto Tomalá Torres', role: 'Síndico' }
+];
+
+interface OthersSectionProps {
+  settings?: SiteSettings;
+  neighborhoods?: NeighborhoodsImage[];
+}
+
+export const OthersSection = ({ settings, neighborhoods = [] }: OthersSectionProps) => {
+  const leaders =
+    settings?.leaders && settings.leaders.length > 0
+      ? settings.leaders
+      : DEFAULT_LEADERS;
+  const authoritiesImageUrl =
+    settings?.authoritiesImageUrl || '/page/leaders.webp';
+
+  const neighborhoodsWithImages = neighborhoods.filter(
+    (n) => Array.isArray(n.images) && n.images.length > 0
+  );
+  const displayNeighborhoods =
+    neighborhoodsWithImages.length > 0 ? neighborhoodsWithImages : neighborhoods;
 
   return (
     <section
@@ -36,13 +56,19 @@ export const OthersSection = () => {
       </div>
       <div className='mt-8 grid gap-6 lg:grid-cols-12'>
         <div className='lg:col-span-5' data-aos='fade-up'>
-          <Image
-            className='aspect-[4/3] w-full rounded-3xl object-cover shadow-sm'
-            src='/page/leaders.webp'
+          <ZoomableImageTrigger
+            src={authoritiesImageUrl}
             alt='Autoridades de la Comuna Bambil Collao'
-            width={600}
-            height={400}
-          />
+          >
+            <Image
+              className='aspect-[4/3] w-full rounded-3xl object-cover shadow-sm'
+              src={authoritiesImageUrl}
+              alt='Autoridades de la Comuna Bambil Collao'
+              width={600}
+              height={400}
+              unoptimized
+            />
+          </ZoomableImageTrigger>
         </div>
         <div className='lg:col-span-7' data-aos='fade-up'>
           <div className='rounded-3xl border border-border/60 bg-background/70 p-6 shadow-sm backdrop-blur dark:bg-background/40'>
@@ -73,25 +99,34 @@ export const OthersSection = () => {
       </div>
       <div data-aos='fade-up' data-aos-anchor-placement='top-bottom'>
         <div className='rounded-3xl border border-border/60 bg-background/70 p-4 shadow-sm backdrop-blur dark:bg-background/40 md:p-6'>
-          <Carousel>
-            <CarouselContent>
-              {Array.from({ length: 5 }).map((_, index) => (
-                <CarouselItem
-                  key={`nei-${index}`}
-                  className='md:basis-1/2 lg:basis-1/3'
-                >
-                  <div className='flex flex-col items-center'>
-                    <GalleryCard alt={`${index}`} key={`nei-${index}`} />
-                    <p className='mt-0 text-center text-sm font-medium'>
-                      Barrio {index + 1}
-                    </p>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-          </Carousel>
+          {displayNeighborhoods.length > 0 ? (
+            <Carousel>
+              <CarouselContent>
+                {displayNeighborhoods.map((neighborhood) => (
+                  <CarouselItem
+                    key={neighborhood.neighborhoodId}
+                    className='md:basis-1/2 lg:basis-1/3'
+                  >
+                    <div className='flex flex-col items-center'>
+                      <GalleryCard
+                        images={neighborhood.images?.map((img) => img.url)}
+                        alt={neighborhood.neighborhoodName}
+                      />
+                      <p className='mt-0 text-center text-sm font-medium'>
+                        {neighborhood.neighborhoodName}
+                      </p>
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious />
+              <CarouselNext />
+            </Carousel>
+          ) : (
+            <div className='py-8 text-center text-sm text-muted-foreground'>
+              No hay barrios registrados para mostrar en esta sección.
+            </div>
+          )}
         </div>
       </div>
     </section>

@@ -194,7 +194,6 @@ export default function MemberPage() {
     (member.status as any) === 'ACTIVE' ||
     member.status === 1
   );
-  const initials = `${person.firstName?.[0] || ''}${person.lastName?.[0] || ''}`.toUpperCase();
 
   return (
     <PageContainer scrollable>
@@ -218,43 +217,35 @@ export default function MemberPage() {
 
         {/* Hero Profile Card */}
         <Card className='overflow-hidden border shadow-sm'>
-          <div className='h-2.5 bg-gradient-to-r from-primary/80 via-primary to-primary/60' />
           <CardHeader className='pb-4'>
-            <div className='flex flex-col md:flex-row items-start md:items-center justify-between gap-4'>
-              <div className='flex items-center gap-4'>
-                <div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-xl shadow-inner border border-primary/20 shrink-0'>
-                  {initials || <User className='h-8 w-8' />}
-                </div>
-                <div className='space-y-1 min-w-0'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <h1 className='text-2xl font-bold tracking-tight text-foreground truncate'>
-                      {person.firstName} {person.lastName}
-                    </h1>
-                    <Badge
-                      variant={isActive ? 'default' : 'destructive'}
-                      className={`text-xs py-0.5 font-medium ${
-                        isActive
-                          ? 'bg-emerald-600 hover:bg-emerald-600 text-white'
-                          : ''
-                      }`}
-                    >
-                      {isActive ? 'Comunero Activo' : 'Comunero Inactivo'}
-                    </Badge>
-                  </div>
-                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground font-medium'>
-                    <span className='flex items-center gap-1 font-mono'>
-                      <IdCard className='h-3.5 w-3.5' /> {person.identification}
-                    </span>
-                    <span className='flex items-center gap-1'>
-                      <Home className='h-3.5 w-3.5' /> Casa #{member.houseNumber || 'S/N'}
-                    </span>
-                    {person.hasDisability && (
-                      <Badge variant='outline' className='text-[11px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-200 py-0'>
-                        Discapacidad: {person.disabilityPercentage || 0}%
-                      </Badge>
-                    )}
-                  </div>
-                </div>
+            <div className='space-y-2 min-w-0'>
+              <div className='flex flex-wrap items-center gap-2'>
+                <h1 className='text-xl sm:text-2xl font-bold tracking-tight text-foreground break-words'>
+                  {person.firstName} {person.lastName}
+                </h1>
+                <Badge
+                  variant={isActive ? 'default' : 'destructive'}
+                  className={`text-xs py-0.5 font-medium ${
+                    isActive
+                      ? 'bg-emerald-600 hover:bg-emerald-600 text-white'
+                      : ''
+                  }`}
+                >
+                  {isActive ? 'Comunero Activo' : 'Comunero Inactivo'}
+                </Badge>
+              </div>
+              <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground font-medium'>
+                <span className='flex items-center gap-1 font-mono tabular-nums'>
+                  <IdCard className='h-3.5 w-3.5' /> {person.identification}
+                </span>
+                <span className='flex items-center gap-1'>
+                  <Home className='h-3.5 w-3.5' /> Casa #{member.houseNumber || 'S/N'}
+                </span>
+                {person.hasDisability && (
+                  <Badge variant='outline' className='text-[11px] bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-200 py-0'>
+                    Discapacidad: {person.disabilityPercentage || 0}%
+                  </Badge>
+                )}
               </div>
             </div>
           </CardHeader>

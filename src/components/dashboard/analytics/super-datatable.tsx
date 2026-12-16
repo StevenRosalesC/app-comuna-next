@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import PageContainer from '@/components/layout/page-container';
+import { Heading } from '@/components/ui/heading';
+import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart3, Database, Filter, RotateCcw } from 'lucide-react';
+import { Database, Filter, RotateCcw } from 'lucide-react';
 import { useInitialAnalytics, useAnalytics, useFilterOptions } from '@/hooks/useAnalytics';
 import { AnalyticsQuery, PaginationParams } from '@/services/analytics';
 import { SummaryStats } from './summary-stats';
@@ -22,46 +24,43 @@ import { toast } from 'sonner';
 
 // QuickActions component for analytics
 const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => void }) => (
-  <Card className="mb-6">
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2">
-        <BarChart3 className="h-5 w-5" />
-        Acciones rápidas
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSelect({ membershipFilter: { status: 'active' } })}
-        >
-          Comuneros activos
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSelect({ disabilityFilter: { hasDisability: true } })}
-        >
-          Con discapacidad
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSelect({ financialFilter: { feeStatus: 'PENDING' } })}
-        >
-          Cuotas pendientes
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSelect({ requirementsFilter: { allApproved: true } })}
-        >
-          Todos los requisitos aprobados
-        </Button>
-      </div>
-    </CardContent>
-  </Card>
+  <div className="flex flex-wrap items-center gap-2">
+    <span className="text-xs font-medium text-muted-foreground mr-1">
+      Filtros rápidos:
+    </span>
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-8 text-xs rounded-full"
+      onClick={() => onSelect({ membershipFilter: { status: 'active' } })}
+    >
+      Comuneros activos
+    </Button>
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-8 text-xs rounded-full"
+      onClick={() => onSelect({ disabilityFilter: { hasDisability: true } })}
+    >
+      Con discapacidad
+    </Button>
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-8 text-xs rounded-full"
+      onClick={() => onSelect({ financialFilter: { feeStatus: 'PENDING' } })}
+    >
+      Cuotas pendientes
+    </Button>
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-8 text-xs rounded-full"
+      onClick={() => onSelect({ requirementsFilter: { allApproved: true } })}
+    >
+      Requisitos aprobados
+    </Button>
+  </div>
 );
 
 // Utility to build flat filters ONLY for Excel export
@@ -411,126 +410,128 @@ export const SuperDataTable = () => {
   }, [filterParams, paginationParams]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Lista de personas</h1>
-          <p className="text-muted-foreground">Comuna Bambil Collao</p>
-          <span className="text-muted-foreground">En esta seccion podras ver la lista de personas de la comuna, filtrarlos y exportarlos a PDF  </span>
+    <PageContainer scrollable>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Heading
+            title="Lista de personas"
+            description="Comuna Bambil Collao — Consulta, filtra y exporta el padrón de personas."
+          />
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="flex items-center gap-1.5 tabular-nums h-7 px-2.5">
+              <Database className="h-3.5 w-3.5 text-muted-foreground" />
+              {currentCount.toLocaleString()} registros
+            </Badge>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="flex items-center gap-1">
-            <Database className="h-3 w-3" />
-            {currentCount.toLocaleString()} Registros totales
-          </Badge>
+        <Separator />
+
+        {/* Summary Statistics */}
+        {currentSummary && (
+          <SummaryStats summary={currentSummary} />
+        )}
+
+        {/* Quick Actions & Export Toolbar */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <QuickActions onSelect={handleQuickAction} />
+
+          <div className="flex flex-wrap gap-2 items-center">
+            <ExportNameDialog
+              onExport={handleExport}
+              defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+              type="pdf"
+            >
+              <Button variant="default" size="sm" className="h-8 text-xs">
+                Exportar PDF
+              </Button>
+            </ExportNameDialog>
+            <ExportNameDialog
+              onExport={handleExport}
+              defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+              type="excel"
+            >
+              <Button variant="secondary" size="sm" className="h-8 text-xs">
+                Exportar Excel
+              </Button>
+            </ExportNameDialog>
+            <AnalyticsExportDialog
+              tableType="persons"
+              title={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+              sorting={{ field: currentSort.field, direction: currentSort.order }}
+              searchTerm={paginationParams.search}
+              viewMode={viewMode}
+              analyticsFilters={filterParams}
+              currentData={currentData}
+              totalCount={currentCount}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => refetchAnalytics()}
+              title="Recargar datos"
+            >
+              <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+              Recargar
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {/* Summary Statistics */}
-      {currentSummary && (
-        <SummaryStats summary={currentSummary} />
-      )}
+        {/* View Mode Toggle */}
+        <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'initial' | 'filtered')}>
+          <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2">
+            <TabsTrigger value="initial" className="flex items-center gap-2 text-xs sm:text-sm">
+              <Database className="h-3.5 w-3.5" />
+              Todos los datos
+            </TabsTrigger>
+            <TabsTrigger value="filtered" className="flex items-center gap-2 text-xs sm:text-sm">
+              <Filter className="h-3.5 w-3.5" />
+              Vista filtrada
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-      {/* Export buttons and reload button for accessibility, above the table */}
-      <div className="flex flex-wrap gap-2 items-center justify-end mb-2">
-        <ExportNameDialog
-          onExport={handleExport}
-          defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-          type="pdf"
-        >
-          <Button variant="default" size="sm">
-            Exportar PDF
-          </Button>
-        </ExportNameDialog>
-        <ExportNameDialog
-          onExport={handleExport}
-          defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-          type="excel"
-        >
-          <Button variant="secondary" size="sm">
-            Exportar Excel
-          </Button>
-        </ExportNameDialog>
-        <AnalyticsExportDialog
-          tableType="persons"
-          title={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-          sorting={{ field: currentSort.field, direction: currentSort.order }}
-          searchTerm={paginationParams.search}
+        {/* Filter Panel (only show in filtered mode) */}
+        {viewMode === 'filtered' && (
+          <FilterPanel
+            value={filterPanelState}
+            onChange={handlePanelChange}
+            onApplyFilters={handleApplyFilters}
+            onClearFilters={handleClearFilters}
+            neighborhoods={neighborhoods}
+            requirements={requirements}
+            loading={optionsLoading}
+          />
+        )}
+
+        {/* Data Table */}
+        <DataTable
+          data={currentData}
+          loading={currentLoading}
+          error={currentError}
+          onSort={handleSort}
+          onSearch={handleSearchInput}
+          onViewDetails={handleViewDetails}
+          currentSort={currentSort}
+          searchTerm={searchInput}
+          analyticsFilters={viewMode === 'filtered' ? filterParams : {}}
           viewMode={viewMode}
-          analyticsFilters={filterParams}
-          currentData={currentData}
-          totalCount={currentCount}
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetchAnalytics()}
-          title="Recargar datos"
-        >
-          <RotateCcw className="h-4 w-4 mr-2" />
-          Recargar
-        </Button>
+
+        {/* Pagination */}
+        {currentCount > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalCount={currentCount}
+            pageSize={paginationParams.limit || 20}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            disabled={currentLoading}
+          />
+        )}
       </div>
-      <QuickActions onSelect={handleQuickAction} />
-
-      {/* View Mode Toggle */}
-      <Card>
-        <CardHeader>
-          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'initial' | 'filtered')}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="initial" className="flex items-center gap-2">
-                <Database className="h-4 w-4" />
-                Todos los datos
-              </TabsTrigger>
-              <TabsTrigger value="filtered" className="flex items-center gap-2">
-                <Filter className="h-4 w-4" />
-                Vista filtrada
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </CardHeader>
-      </Card>
-
-      {/* Filter Panel (only show in filtered mode) */}
-      {viewMode === 'filtered' && (
-        <FilterPanel
-          value={filterPanelState}
-          onChange={handlePanelChange}
-          onApplyFilters={handleApplyFilters}
-          onClearFilters={handleClearFilters}
-          neighborhoods={neighborhoods}
-          requirements={requirements}
-          loading={optionsLoading}
-        />
-      )}
-
-      {/* Data Table */}
-      <DataTable
-        data={currentData}
-        loading={currentLoading}
-        error={currentError}
-        onSort={handleSort}
-        onSearch={handleSearchInput}
-        onViewDetails={handleViewDetails}
-        currentSort={currentSort}
-        searchTerm={searchInput}
-        analyticsFilters={viewMode === 'filtered' ? filterParams : {}}
-        viewMode={viewMode}
-      />
-
-      {/* Pagination */}
-      {currentCount > 0 && (
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalCount={currentCount}
-          pageSize={paginationParams.limit || 20}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          disabled={currentLoading}
-        />
-      )}
-    </div>
+    </PageContainer>
   );
 };

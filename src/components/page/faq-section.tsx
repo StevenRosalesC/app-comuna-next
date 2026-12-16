@@ -8,28 +8,24 @@ import {
   AccordionTrigger
 } from '../ui/accordion';
 import Link from 'next/link';
+import { SiteSettings } from 'types';
 
-interface Faq {
-  question: string;
-  answer: string;
-  isOpen: boolean;
-}
+const DEFAULT_FAQS = [
+  {
+    question: '¿Cómo puedo participar en la comuna?',
+    answer:
+      'En el reglamento interno estipula que debe de estar en la primera asamblea pidiendo su afiliación bajo una solicitud y debe asistir a 5 asambleas consecutivas para otorgarle su afiliación.'
+  },
+  {
+    question: '¿En que horarios puedo visitar la comuna?',
+    answer:
+      'Puede visitar la comuna en cualquier horario, pero se recomienda visitar en horarios de oficina.'
+  }
+];
 
-export default function FaqSection() {
-  const faqs: Faq[] = [
-    {
-      question: '¿Cómo puedo participar en la comuna?',
-      answer:
-        'En el reglamento interno estipula que debe de estar en la primera asamblea pidiendo su afiliación bajo una solicitud y debe asistir a 5 asambleas consecutivas para otorgarle su afiliación.',
-      isOpen: false
-    },
-    {
-      question: '¿En que horarios puedo visitar la comuna?',
-      answer:
-        'Puede visitar la comuna en cualquier horario, pero se recomienda visitar en horarios de oficina.',
-      isOpen: false
-    }
-  ];
+export default function FaqSection({ settings }: { settings?: SiteSettings }) {
+  const faqs =
+    settings?.faqs && settings.faqs.length > 0 ? settings.faqs : DEFAULT_FAQS;
   return (
     <section
       id='faq'
@@ -57,7 +53,7 @@ export default function FaqSection() {
                 value={`item-${index}`}
                 className='animate-fade-in-card'
               >
-                <AccordionTrigger aria-expanded={item.isOpen}>
+                <AccordionTrigger>
                   <h3 className='text-center text-xl sm:text-left'>
                     {item.question}
                   </h3>

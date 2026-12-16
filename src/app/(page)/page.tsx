@@ -107,7 +107,7 @@ export default async function HomePage() {
         settings={data.siteSettings}
         neighborhoods={data.neighborhoodsImages}
       />
-      <FaqSection />
+      <FaqSection settings={data.siteSettings} />
       <LocationSection settings={data.siteSettings} />
     </>
   );

@@ -7,7 +7,7 @@ import { pageSettingsService } from '@/services/page-settings';
 import { getMembers } from '@/services/members';
 import { Member } from '@/interfaces/members';
 import { useDebounce } from '@/hooks/use-debounce';
-import { SiteLeader, SiteSettings } from 'types';
+import { SiteFaq, SiteLeader, SiteSettings } from 'types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -163,6 +163,7 @@ export default function SiteSettingsForm() {
     heroLocationSublabel: '',
     authoritiesImageUrl: '',
     leaders: [],
+    faqs: [],
     contactEmail: '',
     contactAddress: '',
     mapsUrl: ''
@@ -183,6 +184,7 @@ export default function SiteSettingsForm() {
         heroLocationSublabel: settings.heroLocationSublabel || '',
         authoritiesImageUrl: settings.authoritiesImageUrl || '',
         leaders: Array.isArray(settings.leaders) ? settings.leaders : [],
+        faqs: Array.isArray(settings.faqs) ? settings.faqs : [],
         contactEmail: settings.contactEmail || '',
         contactAddress: settings.contactAddress || '',
         mapsUrl: settings.mapsUrl || ''
@@ -273,6 +275,45 @@ export default function SiteSettingsForm() {
     });
   };
 
+  const handleFaqChange = (
+    index: number,
+    key: keyof SiteFaq,
+    value: string
+  ) => {
+    setFormState((prev) => ({
+      ...prev,
+      faqs: (prev.faqs || []).map((faq, idx) =>
+        idx === index ? { ...faq, [key]: value } : faq
+      )
+    }));
+  };
+
+  const handleAddFaq = () => {
+    setFormState((prev) => ({
+      ...prev,
+      faqs: [...(prev.faqs || []), { question: '', answer: '' }]
+    }));
+  };
+
+  const handleRemoveFaq = (index: number) => {
+    setFormState((prev) => ({
+      ...prev,
+      faqs: (prev.faqs || []).filter((_, idx) => idx !== index)
+    }));
+  };
+
+  const handleMoveFaq = (index: number, direction: -1 | 1) => {
+    const current = formState.faqs || [];
+    const target = index + direction;
+    if (target < 0 || target >= current.length) return;
+    setFormState((prev) => {
+      const next = [...(prev.faqs || [])];
+      const [item] = next.splice(index, 1);
+      next.splice(target, 0, item);
+      return { ...prev, faqs: next };
+    });
+  };
+
   if (isLoading) {
     return (
       <div className='space-y-6'>
@@ -291,6 +332,13 @@ export default function SiteSettingsForm() {
         );
         if (invalidLeader) {
           toast.error('Cada dirigente debe tener un cargo y un comunero seleccionado');
+          return;
+        }
+        const invalidFaq = (formState.faqs || []).find(
+          (f) => !f.question.trim() || !f.answer.trim()
+        );
+        if (invalidFaq) {
+          toast.error('Cada pregunta frecuente debe tener pregunta y respuesta');
           return;
         }
         saveMutation.mutate();
@@ -610,6 +658,107 @@ export default function SiteSettingsForm() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* FAQs Section */}
+      <div className='rounded-xl border bg-card p-4 sm:p-6 space-y-4'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div>
+            <h3 className='text-base font-semibold'>Preguntas frecuentes (FAQs)</h3>
+            <p className='text-xs text-muted-foreground mt-0.5'>
+              Administra las preguntas y respuestas rápidas mostradas en la página de inicio.
+            </p>
+          </div>
+          {canUpdate && (
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              onClick={handleAddFaq}
+              className='h-8 text-xs self-start sm:self-auto'
+            >
+              <Plus className='mr-1.5 h-3.5 w-3.5' />
+              Agregar pregunta
+            </Button>
+          )}
+        </div>
+
+        {(formState.faqs || []).length === 0 ? (
+          <div className='rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground'>
+            No hay preguntas frecuentes registradas. Usa &quot;Agregar pregunta&quot; para añadir una.
+          </div>
+        ) : (
+          <div className='space-y-3'>
+            {(formState.faqs || []).map((faq, index) => (
+              <div
+                key={index}
+                className='space-y-2.5 rounded-xl border bg-muted/20 p-3.5'
+              >
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-xs font-medium text-muted-foreground tabular-nums'>
+                    Pregunta #{index + 1}
+                  </span>
+                  {canUpdate && (
+                    <div className='flex items-center gap-1'>
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='h-7 w-7'
+                        onClick={() => handleMoveFaq(index, -1)}
+                        disabled={index === 0}
+                        title='Subir'
+                      >
+                        <ArrowUp className='h-3.5 w-3.5' />
+                      </Button>
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='h-7 w-7'
+                        onClick={() => handleMoveFaq(index, 1)}
+                        disabled={index === (formState.faqs || []).length - 1}
+                        title='Bajar'
+                      >
+                        <ArrowDown className='h-3.5 w-3.5' />
+                      </Button>
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='icon'
+                        className='h-7 w-7 text-destructive hover:text-destructive'
+                        onClick={() => handleRemoveFaq(index)}
+                        title='Eliminar'
+                      >
+                        <Trash2 className='h-3.5 w-3.5' />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <Input
+                  placeholder='Pregunta...'
+                  value={faq.question}
+                  onChange={(e) =>
+                    handleFaqChange(index, 'question', e.target.value)
+                  }
+                  disabled={!canUpdate}
+                  className='h-9 text-xs bg-background'
+                />
+                <Textarea
+                  placeholder='Respuesta...'
+                  rows={2}
+                  value={faq.answer}
+                  onChange={(e) =>
+                    handleFaqChange(index, 'answer', e.target.value)
+                  }
+                  disabled={!canUpdate}
+                  className='text-xs bg-background'
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Contact Info Section */}

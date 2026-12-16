@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { analyticsService, AnalyticsQuery, PaginationParams } from '@/services/analytics';
 import { neighborhoodsService } from '@/services/neighborhoods';
 
@@ -25,7 +25,7 @@ export const useInitialAnalytics = (params: PaginationParams) => {
       const response = await analyticsService.getInitialData(params);
       return response.data;
     },
-    placeholderData: { data: [], summary: null, count: 0 },
+    placeholderData: keepPreviousData,
   });
 
   return {
@@ -54,7 +54,7 @@ export const useAnalytics = (query: AnalyticsQuery) => {
       const response = await analyticsService.executeQuery(query);
       return response.data;
     },
-    placeholderData: { data: [], summary: null, count: 0 },
+    placeholderData: keepPreviousData,
   });
 
   return {

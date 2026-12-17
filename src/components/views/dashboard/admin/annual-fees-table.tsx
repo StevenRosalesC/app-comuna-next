@@ -16,14 +16,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -37,7 +29,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Icons } from '@/components/icons';
 import {
   getAnnualFees,
   createAnnualFee,
@@ -46,7 +37,7 @@ import {
 } from '@/services/annual-fee';
 import { AnnualFee } from '@/interfaces/annual-fee';
 import { AnnualFeesTableRowSkeleton } from './annual-fees-table-row-skeleton';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import { useDebounce } from '@/hooks/use-debounce';
 import { AxiosError } from 'axios';
 import {
@@ -279,201 +270,184 @@ export default function AnnualFeesTable() {
         />
       </div>
 
-      {/* Mobile Card View */}
-      <div className='space-y-3 md:hidden'>
-        {isLoading ? (
-          Array.from({ length: pageSize }).map((_, i) => (
-            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
-              <div className='flex items-center justify-between'>
-                <Skeleton className='h-4 w-36' />
-                <Skeleton className='h-5 w-16 rounded-full' />
-              </div>
-              <div className='flex items-center justify-between'>
-                <Skeleton className='h-3 w-24' />
-                <Skeleton className='h-5 w-14' />
-              </div>
-            </div>
-          ))
-        ) : annualFees.length > 0 ? (
-          annualFees.map((fee) => (
-            <div key={fee.feeId} className='rounded-xl border bg-card p-4'>
-              <div className='flex items-start justify-between gap-2'>
-                <div className='min-w-0 flex-1'>
-                  <div className='flex items-center gap-2 flex-wrap'>
-                    <p className='font-semibold text-sm text-foreground'>
-                      {fee.name}
-                    </p>
-                    <Badge variant='outline' className='text-xs tabular-nums'>
-                      {fee.year}
-                    </Badge>
-                    <Badge variant={fee.status ? 'default' : 'secondary'}>
-                      {fee.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </div>
-                  {fee.description && (
-                    <p className='mt-1 text-xs text-muted-foreground break-words'>
-                      {fee.description}
-                    </p>
-                  )}
-                </div>
-
-                {(canUpdateAnnualFee || canDeleteAnnualFee) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+      <ResponsiveDataTable<AnnualFee>
+        data={annualFees}
+        getRowKey={(fee) => fee.feeId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No hay cuotas anuales registradas.'
+        columns={[
+          {
+            id: 'name',
+            header: 'Nombre',
+            cellClassName: 'font-medium',
+            cell: (fee) => fee.name
+          },
+          {
+            id: 'description',
+            header: 'Descripción',
+            cellClassName: 'text-muted-foreground',
+            cell: (fee) => fee.description || 'N/A'
+          },
+          {
+            id: 'amount',
+            header: 'Monto ($)',
+            cellClassName: 'font-semibold tabular-nums',
+            cell: (fee) => `$${Number(fee.amount).toFixed(2)}`
+          },
+          {
+            id: 'status',
+            header: 'Estado',
+            cell: (fee) => (
+              <Badge variant={fee.status ? 'default' : 'secondary'}>
+                {fee.status ? 'Activo' : 'Inactivo'}
+              </Badge>
+            )
+          },
+          {
+            id: 'year',
+            header: 'Año',
+            cellClassName: 'tabular-nums',
+            cell: (fee) => fee.year
+          },
+          {
+            id: 'actions',
+            header: 'Acciones',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            cell: (fee) => (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {canUpdateAnnualFee && (
                       <Button
                         variant='ghost'
                         size='icon'
-                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
-                        aria-label='Acciones de cuota anual'
+                        onClick={() => openModal(fee)}
                       >
-                        <MoreVertical className='h-4 w-4' />
+                        <Pencil className='h-4 w-4' />
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='end'>
-                      {canUpdateAnnualFee && (
-                        <DropdownMenuItem onClick={() => openModal(fee)}>
-                          <Pencil className='mr-2 h-4 w-4' />
-                          Editar
-                        </DropdownMenuItem>
-                      )}
-                      {canUpdateAnnualFee && canDeleteAnnualFee && (
-                        <DropdownMenuSeparator />
-                      )}
-                      {canDeleteAnnualFee && (
-                        <DropdownMenuItem
-                          className='text-destructive focus:text-destructive'
-                          onClick={() => {
-                            setDeleteFeeId(fee.feeId);
-                            setDeleteModalOpen(true);
-                          }}
-                        >
-                          <Trash2 className='mr-2 h-4 w-4' />
-                          Eliminar
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Editar</p>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {canDeleteAnnualFee && (
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        onClick={() => {
+                          setDeleteFeeId(fee.feeId);
+                          setDeleteModalOpen(true);
+                        }}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className='h-4 w-4 text-destructive' />
+                      </Button>
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Eliminar</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )
+          }
+        ]}
+        renderMobileSkeleton={(i) => (
+          <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+            <div className='flex items-center justify-between'>
+              <Skeleton className='h-4 w-36' />
+              <Skeleton className='h-5 w-16 rounded-full' />
+            </div>
+            <div className='flex items-center justify-between'>
+              <Skeleton className='h-3 w-24' />
+              <Skeleton className='h-5 w-14' />
+            </div>
+          </div>
+        )}
+        renderDesktopSkeletonRow={(i) => <AnnualFeesTableRowSkeleton key={i} />}
+        renderMobileCard={(fee) => (
+          <div key={fee.feeId} className='rounded-xl border bg-card p-4'>
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <div className='flex items-center gap-2 flex-wrap'>
+                  <p className='font-semibold text-sm text-foreground'>
+                    {fee.name}
+                  </p>
+                  <Badge variant='outline' className='text-xs tabular-nums'>
+                    {fee.year}
+                  </Badge>
+                  <Badge variant={fee.status ? 'default' : 'secondary'}>
+                    {fee.status ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </div>
+                {fee.description && (
+                  <p className='mt-1 text-xs text-muted-foreground break-words'>
+                    {fee.description}
+                  </p>
                 )}
               </div>
 
-              <div className='mt-3 flex items-center justify-between border-t pt-2.5 text-xs'>
-                <span className='text-muted-foreground'>Monto</span>
-                <span className='text-base font-bold tabular-nums text-foreground'>
-                  ${Number(fee.amount).toFixed(2)}
-                </span>
-              </div>
+              {(canUpdateAnnualFee || canDeleteAnnualFee) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de cuota anual'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateAnnualFee && (
+                      <DropdownMenuItem onClick={() => openModal(fee)}>
+                        <Pencil className='mr-2 h-4 w-4' />
+                        Editar
+                      </DropdownMenuItem>
+                    )}
+                    {canUpdateAnnualFee && canDeleteAnnualFee && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteAnnualFee && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => {
+                          setDeleteFeeId(fee.feeId);
+                          setDeleteModalOpen(true);
+                        }}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
-          ))
-        ) : (
-          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
-            No hay cuotas anuales registradas.
+
+            <div className='mt-3 flex items-center justify-between border-t pt-2.5 text-xs'>
+              <span className='text-muted-foreground'>Monto</span>
+              <span className='text-base font-bold tabular-nums text-foreground'>
+                ${Number(fee.amount).toFixed(2)}
+              </span>
+            </div>
           </div>
         )}
-      </div>
-
-      {/* Desktop Table View */}
-      <div className='hidden md:block rounded-xl border overflow-hidden'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Descripción</TableHead>
-              <TableHead>Monto ($)</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Año</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <AnnualFeesTableRowSkeleton key={i} />
-              ))
-            ) : annualFees.length > 0 ? (
-              annualFees.map((fee) => (
-                <TableRow key={fee.feeId}>
-                  <TableCell className='font-medium'>{fee.name}</TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    {fee.description || 'N/A'}
-                  </TableCell>
-                  <TableCell className='font-semibold tabular-nums'>
-                    ${Number(fee.amount).toFixed(2)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={fee.status ? 'default' : 'secondary'}>
-                      {fee.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='tabular-nums'>{fee.year}</TableCell>
-                  <TableCell className='text-right'>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canUpdateAnnualFee && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => openModal(fee)}
-                            >
-                              <Pencil className='h-4 w-4' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Editar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canDeleteAnnualFee && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => {
-                                setDeleteFeeId(fee.feeId);
-                                setDeleteModalOpen(true);
-                              }}
-                              disabled={deleteMutation.isPending}
-                            >
-                              <Trash2 className='h-4 w-4 text-destructive' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Eliminar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className='h-24 text-center text-muted-foreground'
-                >
-                  No hay cuotas anuales registradas.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageIndex={pageIndex}
-          pageCount={pageCount}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
 
       {/* Modal for create/edit */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

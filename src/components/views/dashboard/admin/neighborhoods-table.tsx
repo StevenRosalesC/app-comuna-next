@@ -13,14 +13,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -34,9 +26,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Icons } from '@/components/icons';
 import { neighborhoodsService, Neighborhood, CreateNeighborhoodDto, UpdateNeighborhoodDto } from '@/services/neighborhoods';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import { useDebounce } from '@/hooks/use-debounce';
 import { AxiosError } from 'axios';
 import { Badge } from '@/components/ui/badge';
@@ -237,225 +228,201 @@ export default function NeighborhoodsTable() {
         />
       </div>
 
-      {/* Mobile Card View */}
-      <div className='space-y-3 md:hidden'>
-        {isLoading ? (
-          Array.from({ length: pageSize }).map((_, i) => (
-            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
-              <Skeleton className='h-4 w-36' />
-              <div className='flex gap-2'>
-                <Skeleton className='h-4 w-24' />
-                <Skeleton className='h-5 w-16 rounded-full' />
+      <ResponsiveDataTable<Neighborhood>
+        data={neighborhoods}
+        getRowKey={(neighborhood) => neighborhood.neighborhoodId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No se encontraron barrios'
+        columns={[
+          {
+            id: 'name',
+            header: 'Nombre del Barrio',
+            cellClassName: 'font-medium',
+            cell: (neighborhood) => neighborhood.neighborhoodName
+          },
+          {
+            id: 'persons',
+            header: 'Personas Registradas',
+            cellClassName: 'text-muted-foreground',
+            cell: (neighborhood) => (
+              <div className='flex items-center gap-1.5'>
+                <Users className='h-3.5 w-3.5 text-muted-foreground' />
+                <span>{neighborhood._count?.persons || 0} personas</span>
               </div>
-            </div>
-          ))
-        ) : neighborhoods.length > 0 ? (
-          neighborhoods.map((neighborhood) => (
-            <div
-              key={neighborhood.neighborhoodId}
-              className='rounded-xl border bg-card p-4'
-            >
-              <div className='flex items-start justify-between gap-2'>
-                <div className='min-w-0 flex-1'>
-                  <p className='font-semibold text-sm text-foreground break-words'>
-                    {neighborhood.neighborhoodName}
-                  </p>
-                  <div className='mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
-                    <span className='inline-flex items-center gap-1 tabular-nums'>
-                      <Users className='h-3.5 w-3.5' />
-                      {neighborhood._count?.persons || 0} personas
-                    </span>
-                    <Badge variant='secondary' className='tabular-nums text-xs'>
-                      {neighborhood.images?.length ?? 0} fotos
-                    </Badge>
-                  </div>
-                </div>
-
-                {(canUpdateNeighborhood || canDeleteNeighborhood) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
-                        aria-label='Acciones de barrio'
-                      >
-                        <MoreVertical className='h-4 w-4' />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='end'>
-                      {canUpdateNeighborhood && (
-                        <>
-                          <DropdownMenuItem
-                            onClick={() => setGalleryNeighborhood(neighborhood)}
-                          >
-                            <Images className='mr-2 h-4 w-4' />
-                            Galería de imágenes
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openModal(neighborhood)}>
-                            <Pencil className='mr-2 h-4 w-4' />
-                            Editar barrio
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {canUpdateNeighborhood && canDeleteNeighborhood && (
-                        <DropdownMenuSeparator />
-                      )}
-                      {canDeleteNeighborhood && (
-                        <DropdownMenuItem
-                          className='text-destructive focus:text-destructive'
+            )
+          },
+          {
+            id: 'photos',
+            header: 'Fotos',
+            cell: (neighborhood) => (
+              <Badge variant='secondary' className='tabular-nums text-xs'>
+                {neighborhood.images?.length ?? 0} fotos
+              </Badge>
+            )
+          },
+          {
+            id: 'actions',
+            header: 'Acciones',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            cell: (neighborhood) => (
+              <div className='flex justify-end gap-2'>
+                {canUpdateNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => setGalleryNeighborhood(neighborhood)}
+                        >
+                          <Images className='h-4 w-4' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Galería de imágenes</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                {canUpdateNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => openModal(neighborhood)}
+                        >
+                          <Pencil className='h-4 w-4' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Editar barrio</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                {canDeleteNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
                           onClick={() => handleDelete(neighborhood)}
                         >
-                          <Trash2 className='mr-2 h-4 w-4' />
-                          Eliminar barrio
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                          <Trash2 className='h-4 w-4 text-destructive' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Eliminar barrio</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 )}
               </div>
+            )
+          }
+        ]}
+        renderMobileSkeleton={(i) => (
+          <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+            <Skeleton className='h-4 w-36' />
+            <div className='flex gap-2'>
+              <Skeleton className='h-4 w-24' />
+              <Skeleton className='h-5 w-16 rounded-full' />
             </div>
-          ))
-        ) : (
-          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
-            No se encontraron barrios
           </div>
         )}
-      </div>
+        renderDesktopSkeletonRow={(i) => (
+          <tr key={i} className='border-b'>
+            <td className='p-2'><div className='h-4 w-32 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2'><div className='h-4 w-16 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2'><div className='h-4 w-12 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2 text-right'>
+              <div className='flex justify-end gap-2'>
+                <div className='h-8 w-8 animate-pulse rounded bg-muted' />
+                <div className='h-8 w-8 animate-pulse rounded bg-muted' />
+              </div>
+            </td>
+          </tr>
+        )}
+        renderMobileCard={(neighborhood) => (
+          <div
+            key={neighborhood.neighborhoodId}
+            className='rounded-xl border bg-card p-4'
+          >
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-semibold text-sm text-foreground break-words'>
+                  {neighborhood.neighborhoodName}
+                </p>
+                <div className='mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
+                  <span className='inline-flex items-center gap-1 tabular-nums'>
+                    <Users className='h-3.5 w-3.5' />
+                    {neighborhood._count?.persons || 0} personas
+                  </span>
+                  <Badge variant='secondary' className='tabular-nums text-xs'>
+                    {neighborhood.images?.length ?? 0} fotos
+                  </Badge>
+                </div>
+              </div>
 
-      {/* Desktop Table View */}
-      <div className='hidden md:block rounded-xl border overflow-hidden'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre del Barrio</TableHead>
-              <TableHead>Personas Registradas</TableHead>
-              <TableHead>Fotos</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <div className='h-4 w-32 animate-pulse rounded bg-muted'></div>
-                  </TableCell>
-                  <TableCell>
-                    <div className='h-4 w-16 animate-pulse rounded bg-muted'></div>
-                  </TableCell>
-                  <TableCell>
-                    <div className='h-4 w-12 animate-pulse rounded bg-muted'></div>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <div className='flex justify-end gap-2'>
-                      <div className='h-8 w-8 animate-pulse rounded bg-muted'></div>
-                      <div className='h-8 w-8 animate-pulse rounded bg-muted'></div>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : neighborhoods.length > 0 ? (
-              neighborhoods.map((neighborhood) => (
-                <TableRow key={neighborhood.neighborhoodId}>
-                  <TableCell className='font-medium'>
-                    {neighborhood.neighborhoodName}
-                  </TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    <div className='flex items-center gap-1.5'>
-                      <Users className='h-3.5 w-3.5 text-muted-foreground' />
-                      <span>{neighborhood._count?.persons || 0} personas</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant='secondary' className='tabular-nums text-xs'>
-                      {neighborhood.images?.length ?? 0} fotos
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <div className='flex justify-end gap-2'>
-                      {canUpdateNeighborhood && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                onClick={() => setGalleryNeighborhood(neighborhood)}
-                              >
-                                <Images className='h-4 w-4' />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Galería de imágenes</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                      {canUpdateNeighborhood && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                onClick={() => openModal(neighborhood)}
-                              >
-                                <Pencil className='h-4 w-4' />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Editar barrio</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                      {canDeleteNeighborhood && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                onClick={() => handleDelete(neighborhood)}
-                              >
-                                <Trash2 className='h-4 w-4 text-destructive' />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Eliminar barrio</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={4} className='py-8 text-center text-muted-foreground'>
-                  No se encontraron barrios
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageIndex={pageIndex}
-          pageCount={pageCount}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+              {(canUpdateNeighborhood || canDeleteNeighborhood) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de barrio'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateNeighborhood && (
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => setGalleryNeighborhood(neighborhood)}
+                        >
+                          <Images className='mr-2 h-4 w-4' />
+                          Galería de imágenes
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openModal(neighborhood)}>
+                          <Pencil className='mr-2 h-4 w-4' />
+                          Editar barrio
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {canUpdateNeighborhood && canDeleteNeighborhood && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteNeighborhood && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => handleDelete(neighborhood)}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar barrio
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        )}
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
 
       {/* Unified Add/Edit Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

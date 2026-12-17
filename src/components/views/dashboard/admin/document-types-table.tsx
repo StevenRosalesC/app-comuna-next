@@ -14,14 +14,6 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell
-} from '@/components/ui/table';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -29,7 +21,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Icons } from '@/components/icons';
 import {
   Tooltip,
   TooltipTrigger,
@@ -37,6 +28,10 @@ import {
   TooltipProvider
 } from '@/components/ui/tooltip';
 import { DocumentTypesTableRowSkeleton } from './document-types-table-row-skeleton';
+import {
+  ResponsiveDataTable,
+  DataTableColumn
+} from '@/components/ui/table/responsive-data-table';
 import * as z from 'zod';
 import {
   Form,
@@ -65,7 +60,6 @@ import { ValidActions, ValidModules } from '@/constants/permissions';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { documentTypesService } from '@/services/document-types';
 import { DocumentType } from '@/interfaces/document-types';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
 import { useDebounce } from '@/hooks/use-debounce';
 
 const formSchema = z.object({
@@ -226,181 +220,158 @@ export default function DocumentTypesTable() {
         />
       </div>
 
-      {/* Mobile Card View */}
-      <div className='space-y-3 md:hidden'>
-        {isLoading ? (
-          Array.from({ length: pageSize }).map((_, i) => (
-            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
-              <div className='flex items-center justify-between'>
-                <Skeleton className='h-4 w-36' />
-                <Skeleton className='h-5 w-16 rounded-full' />
-              </div>
-              <Skeleton className='h-3 w-24' />
-            </div>
-          ))
-        ) : documentTypes && documentTypes.length > 0 ? (
-          documentTypes.map((docType: DocumentType) => (
-            <div key={docType.documentTypeId} className='rounded-xl border bg-card p-4'>
-              <div className='flex items-start justify-between gap-2'>
-                <div className='min-w-0 flex-1'>
-                  <p className='font-semibold text-sm text-foreground break-words'>
-                    {docType.name}
-                  </p>
-                  <p className='mt-0.5 text-xs text-muted-foreground font-mono'>
-                    {docType.alias}
-                  </p>
-                  <div className='mt-2'>
-                    <Badge variant={docType.status ? 'default' : 'secondary'}>
-                      {docType.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </div>
-                </div>
-
-                {(canUpdateDocumentType || canDeleteDocumentType) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+      <ResponsiveDataTable<DocumentType>
+        data={documentTypes || []}
+        getRowKey={(docType) => docType.documentTypeId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No se encontraron tipos de documentos'
+        columns={[
+          {
+            id: 'name',
+            header: 'Nombre',
+            cellClassName: 'font-medium',
+            cell: (docType) => docType.name
+          },
+          {
+            id: 'alias',
+            header: 'Alias',
+            cellClassName: 'text-muted-foreground',
+            cell: (docType) => docType.alias
+          },
+          {
+            id: 'status',
+            header: 'Estado',
+            cell: (docType) => (
+              <Badge variant={docType.status ? 'default' : 'secondary'}>
+                {docType.status ? 'Activo' : 'Inactivo'}
+              </Badge>
+            )
+          },
+          {
+            id: 'actions',
+            header: 'Acciones',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            cell: (docType) => (
+              <TooltipProvider>
+                {canUpdateDocumentType && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
                       <Button
                         variant='ghost'
                         size='icon'
-                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
-                        aria-label='Acciones de tipo de documento'
+                        onClick={() => openModal(docType)}
+                        title='Editar tipo de documento'
                       >
-                        <MoreVertical className='h-4 w-4' />
+                        <Pencil className='h-4 w-4' />
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='end'>
-                      {canUpdateDocumentType && (
-                        <DropdownMenuItem onClick={() => openModal(docType)}>
-                          <Pencil className='mr-2 h-4 w-4' />
-                          Editar
-                        </DropdownMenuItem>
-                      )}
-                      {canUpdateDocumentType && canDeleteDocumentType && (
-                        <DropdownMenuSeparator />
-                      )}
-                      {canDeleteDocumentType && (
-                        <DropdownMenuItem
-                          className='text-destructive focus:text-destructive'
-                          onClick={() => {
-                            setDeleteDocType(docType);
-                            setDeleteModalOpen(true);
-                          }}
-                        >
-                          <Trash2 className='mr-2 h-4 w-4' />
-                          Eliminar
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Editar</p>
+                    </TooltipContent>
+                  </Tooltip>
                 )}
-              </div>
+                {canDeleteDocumentType && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        onClick={() => {
+                          setDeleteDocType(docType);
+                          setDeleteModalOpen(true);
+                        }}
+                        title='Eliminar tipo de documento'
+                      >
+                        <Trash2 className='h-4 w-4 text-destructive' />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Eliminar</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </TooltipProvider>
+            )
+          }
+        ]}
+        renderMobileSkeleton={(i) => (
+          <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+            <div className='flex items-center justify-between'>
+              <Skeleton className='h-4 w-36' />
+              <Skeleton className='h-5 w-16 rounded-full' />
             </div>
-          ))
-        ) : (
-          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
-            No se encontraron tipos de documentos
+            <Skeleton className='h-3 w-24' />
           </div>
         )}
-      </div>
+        renderDesktopSkeletonRow={(i) => <DocumentTypesTableRowSkeleton key={i} />}
+        renderMobileCard={(docType) => (
+          <div key={docType.documentTypeId} className='rounded-xl border bg-card p-4'>
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-semibold text-sm text-foreground break-words'>
+                  {docType.name}
+                </p>
+                <p className='mt-0.5 text-xs text-muted-foreground font-mono'>
+                  {docType.alias}
+                </p>
+                <div className='mt-2'>
+                  <Badge variant={docType.status ? 'default' : 'secondary'}>
+                    {docType.status ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </div>
+              </div>
 
-      {/* Desktop Table View */}
-      <div className='hidden md:block rounded-xl border overflow-hidden'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Alias</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <DocumentTypesTableRowSkeleton key={i} />
-              ))
-            ) : documentTypes && documentTypes.length > 0 ? (
-              documentTypes.map((docType: DocumentType) => (
-                <TableRow key={docType.documentTypeId}>
-                  <TableCell className='font-medium'>{docType.name}</TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    {docType.alias}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={docType.status ? 'default' : 'secondary'}>
-                      {docType.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <TooltipProvider>
-                      {canUpdateDocumentType && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => openModal(docType)}
-                              title='Editar tipo de documento'
-                            >
-                              <Pencil className='h-4 w-4' />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Editar</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                      {canDeleteDocumentType && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => {
-                                setDeleteDocType(docType);
-                                setDeleteModalOpen(true);
-                              }}
-                              title='Eliminar tipo de documento'
-                            >
-                              <Trash2 className='h-4 w-4 text-destructive' />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Eliminar</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className='h-24 text-center text-muted-foreground'
-                >
-                  No se encontraron tipos de documentos
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageCount={pageCount}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+              {(canUpdateDocumentType || canDeleteDocumentType) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de tipo de documento'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateDocumentType && (
+                      <DropdownMenuItem onClick={() => openModal(docType)}>
+                        <Pencil className='mr-2 h-4 w-4' />
+                        Editar
+                      </DropdownMenuItem>
+                    )}
+                    {canUpdateDocumentType && canDeleteDocumentType && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteDocumentType && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => {
+                          setDeleteDocType(docType);
+                          setDeleteModalOpen(true);
+                        }}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        )}
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
 
       {/* Unified Add/Edit Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

@@ -14,22 +14,16 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell
-} from '@/components/ui/table';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Icons } from '@/components/icons';
+import {
+  DataTableColumn,
+  ResponsiveDataTable
+} from '@/components/ui/table/responsive-data-table';
 import {
   Tooltip,
   TooltipTrigger,
@@ -66,7 +60,6 @@ import { ValidActions, ValidModules } from '@/constants/permissions';
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { requirementsService } from '@/services/requirements';
 import { Requirement } from '@/interfaces/requirements';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
 
 const formSchema = z.object({
   requirement: z.string().min(1, { message: 'Requisito es requerido' }),
@@ -211,177 +204,149 @@ export default function RequirementsTable() {
           </Button>
         </div>
       </div>
-      {/* Mobile Card View */}
-      <div className='space-y-3 md:hidden'>
-        {isLoading ? (
-          Array.from({ length: pageSize }).map((_, i) => (
-            <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
-              <div className='flex items-center justify-between'>
-                <Skeleton className='h-4 w-40' />
-                <Skeleton className='h-5 w-16 rounded-full' />
-              </div>
-              <Skeleton className='h-3 w-56' />
-            </div>
-          ))
-        ) : requirements && requirements.length > 0 ? (
-          requirements.map((req: Requirement) => (
-            <div key={req.requirementId} className='rounded-xl border bg-card p-4'>
-              <div className='flex items-start justify-between gap-2'>
-                <div className='min-w-0 flex-1'>
-                  <p className='font-medium text-sm text-foreground break-words'>
-                    {req.requirement}
-                  </p>
-                  <p className='mt-1 text-xs text-muted-foreground break-words'>
-                    {req.observation || 'Sin observaciones'}
-                  </p>
-                  <div className='mt-2'>
-                    <Badge variant={req.status ? 'default' : 'secondary'}>
-                      {req.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </div>
-                </div>
-
-                {(canUpdateRequirement || canDeleteRequirement) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
-                        aria-label='Acciones de requisito'
-                      >
-                        <MoreVertical className='h-4 w-4' />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='end'>
+      <ResponsiveDataTable<Requirement>
+        data={requirements}
+        getRowKey={(req) => req.requirementId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No hay requisitos registrados.'
+        renderDesktopSkeletonRow={(i) => <RequirementsTableRowSkeleton key={i} />}
+        columns={
+          [
+            {
+              id: 'requirement',
+              header: 'Requisito',
+              cellClassName: 'font-medium',
+              cell: (req) => req.requirement
+            },
+            {
+              id: 'observation',
+              header: 'Observación',
+              cellClassName: 'text-muted-foreground',
+              cell: (req) => req.observation || 'Ninguna'
+            },
+            {
+              id: 'status',
+              header: 'Estado',
+              cell: (req) => (
+                <Badge variant={req.status ? 'default' : 'secondary'}>
+                  {req.status ? 'Activo' : 'Inactivo'}
+                </Badge>
+              )
+            },
+            {
+              id: 'actions',
+              header: 'Acciones',
+              headerClassName: 'text-right',
+              cellClassName: 'text-right',
+              cell: (req) => (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
                       {canUpdateRequirement && (
-                        <DropdownMenuItem onClick={() => openModal(req)}>
-                          <Pencil className='mr-2 h-4 w-4' />
-                          Editar
-                        </DropdownMenuItem>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => openModal(req)}
+                        >
+                          <Pencil className='h-4 w-4' />
+                        </Button>
                       )}
-                      {canUpdateRequirement && canDeleteRequirement && (
-                        <DropdownMenuSeparator />
-                      )}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Editar</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
                       {canDeleteRequirement && (
-                        <DropdownMenuItem
-                          className='text-destructive focus:text-destructive'
+                        <Button
+                          variant='ghost'
+                          size='icon'
                           onClick={() => {
                             setDeleteReq(req);
                             setDeleteModalOpen(true);
                           }}
                         >
-                          <Trash2 className='mr-2 h-4 w-4' />
-                          Eliminar
-                        </DropdownMenuItem>
+                          <Trash2 className='h-4 w-4 text-destructive' />
+                        </Button>
                       )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Eliminar</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            }
+          ] satisfies DataTableColumn<Requirement>[]
+        }
+        renderMobileCard={(req) => (
+          <div className='rounded-xl border bg-card p-4'>
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-medium text-sm text-foreground break-words'>
+                  {req.requirement}
+                </p>
+                <p className='mt-1 text-xs text-muted-foreground break-words'>
+                  {req.observation || 'Sin observaciones'}
+                </p>
+                <div className='mt-2'>
+                  <Badge variant={req.status ? 'default' : 'secondary'}>
+                    {req.status ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </div>
               </div>
+
+              {(canUpdateRequirement || canDeleteRequirement) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de requisito'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateRequirement && (
+                      <DropdownMenuItem onClick={() => openModal(req)}>
+                        <Pencil className='mr-2 h-4 w-4' />
+                        Editar
+                      </DropdownMenuItem>
+                    )}
+                    {canUpdateRequirement && canDeleteRequirement && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteRequirement && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => {
+                          setDeleteReq(req);
+                          setDeleteModalOpen(true);
+                        }}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
-          ))
-        ) : (
-          <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
-            No hay requisitos registrados.
           </div>
         )}
-      </div>
-
-      {/* Desktop Table View */}
-      <div className='hidden md:block rounded-xl border overflow-hidden'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Requisito</TableHead>
-              <TableHead>Observación</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <RequirementsTableRowSkeleton key={i} />
-              ))
-            ) : requirements && requirements.length > 0 ? (
-              requirements.map((req: Requirement) => (
-                <TableRow key={req.requirementId}>
-                  <TableCell className='font-medium'>
-                    {req.requirement}
-                  </TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    {req.observation || 'Ninguna'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={req.status ? 'default' : 'secondary'}>
-                      {req.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canUpdateRequirement && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => openModal(req)}
-                            >
-                              <Pencil className='h-4 w-4' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Editar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canDeleteRequirement && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => {
-                                setDeleteReq(req);
-                                setDeleteModalOpen(true);
-                              }}
-                            >
-                              <Trash2 className='h-4 w-4 text-destructive' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Eliminar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={4} className='h-24 text-center text-muted-foreground'>
-                  No hay requisitos registrados.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageIndex={pageIndex}
-          pageCount={pageCount}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
       {/* Modal for Add/Edit */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>

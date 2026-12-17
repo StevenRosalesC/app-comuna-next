@@ -5,14 +5,6 @@ import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tansta
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   Card,
   CardContent,
   CardDescription,
@@ -28,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { invoicingService } from '@/services/invoicing';
 import { CashRegisterInvoicesTableRowSkeleton } from './cash-register-invoices-table-row-skeleton';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import { DateRangePicker } from '@/components/date-range-picker';
 import { DateRange } from 'react-day-picker';
 import { subDays } from 'date-fns';
@@ -184,186 +176,168 @@ export function CashRegisterInvoicesTable({
             </div>
           </div>
 
-          {/* Mobile Card View */}
-          <div className='space-y-3 md:hidden'>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <div key={i} className='rounded-xl border bg-card p-4 space-y-2.5'>
-                  <div className='flex items-center justify-between'>
-                    <Skeleton className='h-4 w-24' />
-                    <Skeleton className='h-5 w-16 rounded-full' />
-                  </div>
-                  <Skeleton className='h-4 w-40' />
-                  <div className='flex items-center justify-between pt-1'>
-                    <Skeleton className='h-5 w-16' />
-                    <Skeleton className='h-3 w-20' />
-                  </div>
-                </div>
-              ))
-            ) : invoices.length > 0 ? (
-              invoices.map((invoice) => {
-                const isCancelled = invoice.invoiceStatus === 0;
-                const allowCancel = canCancelInvoiceById(invoice);
-                return (
-                  <div
-                    key={invoice.invoiceId}
-                    className='rounded-xl border bg-card p-4 transition-colors'
+          <ResponsiveDataTable<(typeof invoices)[number]>
+            data={invoices}
+            getRowKey={(invoice) => invoice.invoiceId}
+            isLoading={isLoading}
+            skeletonCount={pageSize}
+            emptyMessage='No hay facturas en el rango de fechas seleccionado.'
+            columns={[
+              {
+                id: 'invoiceId',
+                header: '# Factura',
+                cellClassName: 'font-medium tabular-nums',
+                cell: (invoice) => `#${invoice.invoiceId}`
+              },
+              {
+                id: 'date',
+                header: 'Fecha',
+                cellClassName: 'tabular-nums',
+                cell: (invoice) => new Date(invoice.invoiceDate).toLocaleDateString()
+              },
+              {
+                id: 'totalAmount',
+                header: 'Monto Pagado',
+                cellClassName: 'tabular-nums font-medium',
+                cell: (invoice) => `$${invoice.totalAmount.toFixed(2)}`
+              },
+              {
+                id: 'member',
+                header: 'Comunero',
+                cell: (invoice) =>
+                  `${invoice.member.person.firstName} ${invoice.member.person.lastName}`
+              },
+              {
+                id: 'status',
+                header: 'Estado',
+                cell: (invoice) => (
+                  <Badge
+                    variant={invoice.invoiceStatus === 0 ? 'destructive' : 'default'}
                   >
-                    <div className='flex items-start justify-between gap-2'>
-                      <div className='min-w-0 flex-1'>
-                        <div className='flex items-center gap-2 flex-wrap'>
-                          <span className='font-semibold text-sm tabular-nums'>
-                            #{invoice.invoiceId}
-                          </span>
-                          <Badge variant={isCancelled ? 'destructive' : 'default'}>
-                            {isCancelled ? 'Cancelada' : 'Activa'}
-                          </Badge>
-                        </div>
-                        <p className='mt-1 text-sm font-medium text-foreground truncate'>
-                          {invoice.member.person.firstName}{' '}
-                          {invoice.member.person.lastName}
-                        </p>
-                      </div>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant='ghost'
-                            size='icon'
-                            className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
-                            aria-label='Acciones de factura'
-                          >
-                            <MoreVertical className='h-4 w-4' />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align='end'>
-                          <DropdownMenuItem
-                            onClick={() => setSelectedInvoiceId(invoice.invoiceId)}
-                          >
-                            <Eye className='mr-2 h-4 w-4' />
-                            Ver detalles
-                          </DropdownMenuItem>
-                          {allowCancel && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className='text-destructive focus:text-destructive'
-                                onClick={() => setInvoiceToCancel(invoice.invoiceId)}
-                              >
-                                <Trash className='mr-2 h-4 w-4' />
-                                Cancelar factura
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-
-                    <div className='mt-3 flex items-center justify-between border-t pt-2.5 text-xs'>
-                      <span className='text-muted-foreground tabular-nums'>
-                        {new Date(invoice.invoiceDate).toLocaleDateString()}
-                      </span>
-                      <span className='text-base font-bold tabular-nums text-foreground'>
-                        ${invoice.totalAmount.toFixed(2)}
-                      </span>
-                    </div>
+                    {invoice.invoiceStatus === 0 ? 'Cancelada' : 'Activa'}
+                  </Badge>
+                )
+              },
+              {
+                id: 'actions',
+                header: 'Acciones',
+                headerClassName: 'text-right',
+                cellClassName: 'text-right',
+                cell: (invoice) => (
+                  <div className='flex items-center justify-end gap-2'>
+                    {canCancelInvoiceById(invoice) && (
+                      <Button
+                        variant='destructive'
+                        size='sm'
+                        onClick={() => setInvoiceToCancel(invoice.invoiceId)}
+                        title='Cancelar factura'
+                      >
+                        <Trash className='h-4 w-4' />
+                      </Button>
+                    )}
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      onClick={() => setSelectedInvoiceId(invoice.invoiceId)}
+                      title='Ver detalles'
+                    >
+                      <Eye className='h-4 w-4' />
+                    </Button>
                   </div>
-                );
-              })
-            ) : (
-              <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
-                No hay facturas en el rango de fechas seleccionado.
+                )
+              }
+            ]}
+            renderMobileSkeleton={(i) => (
+              <div key={i} className='rounded-xl border bg-card p-4 space-y-2.5'>
+                <div className='flex items-center justify-between'>
+                  <Skeleton className='h-4 w-24' />
+                  <Skeleton className='h-5 w-16 rounded-full' />
+                </div>
+                <Skeleton className='h-4 w-40' />
+                <div className='flex items-center justify-between pt-1'>
+                  <Skeleton className='h-5 w-16' />
+                  <Skeleton className='h-3 w-20' />
+                </div>
               </div>
             )}
-          </div>
-
-          {/* Desktop Table View */}
-          <div className='hidden md:block rounded-md border'>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead># Factura</TableHead>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Monto Pagado</TableHead>
-                  <TableHead>Comunero</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className='text-right'>Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading
-                  ? Array.from({ length: pageSize }).map((_, i) => (
-                    <CashRegisterInvoicesTableRowSkeleton key={i} />
-                  ))
-                  : invoices.length > 0
-                    ? invoices.map((invoice) => (
-                      <TableRow key={invoice.invoiceId}>
-                        <TableCell className='font-medium tabular-nums'>
+            renderDesktopSkeletonRow={(i) => <CashRegisterInvoicesTableRowSkeleton key={i} />}
+            renderMobileCard={(invoice) => {
+              const isCancelled = invoice.invoiceStatus === 0;
+              const allowCancel = canCancelInvoiceById(invoice);
+              return (
+                <div
+                  key={invoice.invoiceId}
+                  className='rounded-xl border bg-card p-4 transition-colors'
+                >
+                  <div className='flex items-start justify-between gap-2'>
+                    <div className='min-w-0 flex-1'>
+                      <div className='flex items-center gap-2 flex-wrap'>
+                        <span className='font-semibold text-sm tabular-nums'>
                           #{invoice.invoiceId}
-                        </TableCell>
-                        <TableCell className='tabular-nums'>
-                          {new Date(invoice.invoiceDate).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell className='tabular-nums font-medium'>
-                          ${invoice.totalAmount.toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          {invoice.member.person.firstName}{' '}
-                          {invoice.member.person.lastName}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={invoice.invoiceStatus === 0 ? 'destructive' : 'default'}
-                          >
-                            {invoice.invoiceStatus === 0 ? 'Cancelada' : 'Activa'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className='text-right'>
-                          <div className='flex items-center justify-end gap-2'>
-                            {canCancelInvoiceById(invoice) && (
-                              <Button
-                                variant='destructive'
-                                size='sm'
-                                onClick={() => setInvoiceToCancel(invoice.invoiceId)}
-                                title='Cancelar factura'
-                              >
-                                <Trash className='h-4 w-4' />
-                              </Button>
-                            )}
-                            <Button
-                              variant='outline'
-                              size='sm'
-                              onClick={() =>
-                                setSelectedInvoiceId(invoice.invoiceId)
-                              }
-                              title='Ver detalles'
+                        </span>
+                        <Badge variant={isCancelled ? 'destructive' : 'default'}>
+                          {isCancelled ? 'Cancelada' : 'Activa'}
+                        </Badge>
+                      </div>
+                      <p className='mt-1 text-sm font-medium text-foreground truncate'>
+                        {invoice.member.person.firstName}{' '}
+                        {invoice.member.person.lastName}
+                      </p>
+                    </div>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                          aria-label='Acciones de factura'
+                        >
+                          <MoreVertical className='h-4 w-4' />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align='end'>
+                        <DropdownMenuItem
+                          onClick={() => setSelectedInvoiceId(invoice.invoiceId)}
+                        >
+                          <Eye className='mr-2 h-4 w-4' />
+                          Ver detalles
+                        </DropdownMenuItem>
+                        {allowCancel && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className='text-destructive focus:text-destructive'
+                              onClick={() => setInvoiceToCancel(invoice.invoiceId)}
                             >
-                              <Eye className='h-4 w-4' />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                    : (
-                      <TableRow>
-                        <TableCell colSpan={6} className='h-24 text-center'>
-                          No hay facturas en el rango de fechas seleccionado.
-                        </TableCell>
-                      </TableRow>
-                    )}
-              </TableBody>
-            </Table>
-          </div>
-          <div className='mt-4'>
-            <DataTablePagination
-              pageIndex={pageIndex}
-              pageCount={pageCount}
-              pageSize={pageSize}
-              isLoading={isLoading}
-              onPageIndexChange={setPageIndex}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
+                              <Trash className='mr-2 h-4 w-4' />
+                              Cancelar factura
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+
+                  <div className='mt-3 flex items-center justify-between border-t pt-2.5 text-xs'>
+                    <span className='text-muted-foreground tabular-nums'>
+                      {new Date(invoice.invoiceDate).toLocaleDateString()}
+                    </span>
+                    <span className='text-base font-bold tabular-nums text-foreground'>
+                      ${invoice.totalAmount.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              );
+            }}
+            pagination={{
+              pageIndex,
+              pageCount,
+              pageSize,
+              onPageIndexChange: setPageIndex,
+              onPageSizeChange: setPageSize
+            }}
+          />
         </CardContent>
       </Card>
 

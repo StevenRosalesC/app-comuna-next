@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +18,7 @@ import {
 } from '@/components/ui/collapsible';
 import { ChevronUp, ChevronDown, Eye, MoreVertical, Search } from 'lucide-react';
 import { DataTableSkeleton } from './data-table-skeleton';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 
 interface DataTableProps {
   data: any[];
@@ -160,155 +160,173 @@ export const DataTable = ({
             <p className="text-sm text-muted-foreground">No se encontraron datos</p>
           </div>
         ) : (
-          <>
-            {/* Mobile Card View */}
-            <div className="space-y-3 md:hidden">
-              {data.map((person) => {
-                const hasMember = person.members && person.members.length > 0;
-                const isExpanded = !!expandedCards[person.personId];
-                return (
-                  <Collapsible
-                    key={person.personId}
-                    open={isExpanded}
-                    onOpenChange={() => toggleCard(person.personId)}
-                    className="rounded-xl border bg-card p-4"
+          <ResponsiveDataTable<any>
+            data={data}
+            getRowKey={(person) => person.personId}
+            emptyMessage="No se encontraron datos"
+            tableContainerClassName="overflow-x-auto rounded-xl border"
+            headerRowClassName="bg-muted/40"
+            columns={[
+              {
+                id: 'lastName',
+                header: (
+                  <div className="flex items-center gap-1">
+                    Apellido
+                    {getSortIcon('lastName')}
+                  </div>
+                ),
+                headerClassName: 'cursor-pointer hover:bg-muted/50',
+                onHeaderClick: () => onSort('lastName'),
+                cellClassName: 'font-medium',
+                cell: (person) => person.lastName
+              },
+              {
+                id: 'firstName',
+                header: (
+                  <div className="flex items-center gap-1">
+                    Nombre
+                    {getSortIcon('firstName')}
+                  </div>
+                ),
+                headerClassName: 'cursor-pointer hover:bg-muted/50',
+                onHeaderClick: () => onSort('firstName'),
+                cell: (person) => person.firstName
+              },
+              {
+                id: 'identification',
+                header: 'Cédula',
+                cellClassName: 'tabular-nums',
+                cell: (person) => person.identification
+              },
+              {
+                id: 'age',
+                header: 'Edad',
+                cellClassName: 'tabular-nums',
+                cell: (person) => calculateAge(person.birthDate)
+              },
+              {
+                id: 'gender',
+                header: 'Género',
+                cell: (person) => (person.gender === 1 ? 'Masculino' : 'Femenino')
+              },
+              {
+                id: 'neighborhood',
+                header: 'Barrio',
+                cell: (person) => person.neighborhood?.neighborhoodName || 'N/A'
+              },
+              {
+                id: 'membership',
+                header: 'Membresía',
+                cell: (person) => getMembershipStatus(person)
+              },
+              {
+                id: 'disability',
+                header: 'Discapacidad',
+                cell: (person) => getDisabilityStatus(person)
+              },
+              {
+                id: 'actions',
+                header: 'Acciones',
+                headerClassName: 'text-right',
+                cellClassName: 'text-right',
+                cell: (person) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleViewDetails(person)}
+                    disabled={!person.members || person.members.length === 0}
+                    title="Ver comunero"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground truncate">
-                          {person.lastName} {person.firstName}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                          Cédula: {person.identification}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {getMembershipStatus(person)}
-                          <Badge variant="outline" className="text-xs font-normal">
-                            {person.neighborhood?.neighborhoodName || 'Sin barrio'}
-                          </Badge>
-                        </div>
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                )
+              }
+            ]}
+            renderMobileCard={(person) => {
+              const hasMember = person.members && person.members.length > 0;
+              const isExpanded = !!expandedCards[person.personId];
+              return (
+                <Collapsible
+                  key={person.personId}
+                  open={isExpanded}
+                  onOpenChange={() => toggleCard(person.personId)}
+                  className="rounded-xl border bg-card p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {person.lastName} {person.firstName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                        Cédula: {person.identification}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {getMembershipStatus(person)}
+                        <Badge variant="outline" className="text-xs font-normal">
+                          {person.neighborhood?.neighborhoodName || 'Sin barrio'}
+                        </Badge>
                       </div>
-
-                      {hasMember && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 shrink-0 -mr-1.5 -mt-1"
-                              aria-label="Acciones de persona"
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewDetails(person)}>
-                              <Eye className="mr-2 h-4 w-4" />
-                              Ver comunero
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
                     </div>
 
-                    <CollapsibleTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mt-3 w-full h-7 text-xs text-muted-foreground hover:text-foreground justify-between px-2 border-t pt-2 rounded-none"
-                      >
-                        <span>{isExpanded ? 'Ocultar información' : 'Más información'}</span>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </Button>
-                    </CollapsibleTrigger>
+                    {hasMember && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0 -mr-1.5 -mt-1"
+                            aria-label="Acciones de persona"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleViewDetails(person)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Ver comunero
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </div>
 
-                    <CollapsibleContent className="space-y-2 pt-2.5 text-xs text-muted-foreground border-t mt-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Edad:</span>
-                        <span className="font-medium text-foreground tabular-nums">
-                          {calculateAge(person.birthDate)} años
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Género:</span>
-                        <span className="font-medium text-foreground">
-                          {person.gender === 1 ? 'Masculino' : 'Femenino'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Discapacidad:</span>
-                        {getDisabilityStatus(person)}
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                );
-              })}
-            </div>
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-3 w-full h-7 text-xs text-muted-foreground hover:text-foreground justify-between px-2 border-t pt-2 rounded-none"
+                    >
+                      <span>{isExpanded ? 'Ocultar información' : 'Más información'}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </Button>
+                  </CollapsibleTrigger>
 
-            {/* Desktop Table View */}
-            <div className="hidden md:block overflow-x-auto rounded-xl border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40">
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => onSort('lastName')}
-                    >
-                      <div className="flex items-center gap-1">
-                        Apellido
-                        {getSortIcon('lastName')}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => onSort('firstName')}
-                    >
-                      <div className="flex items-center gap-1">
-                        Nombre
-                        {getSortIcon('firstName')}
-                      </div>
-                    </TableHead>
-                    <TableHead>Cédula</TableHead>
-                    <TableHead>Edad</TableHead>
-                    <TableHead>Género</TableHead>
-                    <TableHead>Barrio</TableHead>
-                    <TableHead>Membresía</TableHead>
-                    <TableHead>Discapacidad</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.map((person) => (
-                    <TableRow key={person.personId}>
-                      <TableCell className="font-medium">{person.lastName}</TableCell>
-                      <TableCell>{person.firstName}</TableCell>
-                      <TableCell className="tabular-nums">{person.identification}</TableCell>
-                      <TableCell className="tabular-nums">{calculateAge(person.birthDate)}</TableCell>
-                      <TableCell>{person.gender === 1 ? 'Masculino' : 'Femenino'}</TableCell>
-                      <TableCell>{person.neighborhood?.neighborhoodName || 'N/A'}</TableCell>
-                      <TableCell>{getMembershipStatus(person)}</TableCell>
-                      <TableCell>{getDisabilityStatus(person)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleViewDetails(person)}
-                          disabled={!person.members || person.members.length === 0}
-                          title="Ver comunero"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
+                  <CollapsibleContent className="space-y-2 pt-2.5 text-xs text-muted-foreground border-t mt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Edad:</span>
+                      <span className="font-medium text-foreground tabular-nums">
+                        {calculateAge(person.birthDate)} años
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Género:</span>
+                      <span className="font-medium text-foreground">
+                        {person.gender === 1 ? 'Masculino' : 'Femenino'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Discapacidad:</span>
+                      {getDisabilityStatus(person)}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              );
+            }}
+          />
         )}
       </CardContent>
     </Card>

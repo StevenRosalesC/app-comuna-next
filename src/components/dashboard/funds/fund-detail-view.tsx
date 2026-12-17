@@ -9,19 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger
 } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import {
   PiggyBank,
   ArrowLeft,
@@ -460,74 +453,78 @@ export function FundDetailView({ fundId: propFundId }: FundDetailViewProps) {
           </div>
         ) : (
           <>
-            {/* Mobile Cards */}
-            <div className='space-y-2.5 md:hidden'>
-              {filteredMovements.map((m) => (
-                <MovementMobileCard key={m.movementId} movement={m} />
-              ))}
-            </div>
-
-            {/* Desktop Table */}
-            <div className='hidden overflow-x-auto rounded-xl border bg-card md:block'>
-              <Table>
-                <TableHeader>
-                  <TableRow className='bg-muted/30 hover:bg-muted/30'>
-                    <TableHead className='w-[180px] pl-4'>Fecha y hora</TableHead>
-                    <TableHead className='w-[115px]'>Tipo</TableHead>
-                    <TableHead>Concepto / Detalle</TableHead>
-                    <TableHead>Origen</TableHead>
-                    <TableHead className='pr-4 text-right'>Monto ($)</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredMovements.map((m) => {
+            <ResponsiveDataTable<FundMovement>
+              data={filteredMovements}
+              getRowKey={(m) => m.movementId}
+              tableContainerClassName='overflow-x-auto rounded-xl border bg-card'
+              headerRowClassName='bg-muted/30 hover:bg-muted/30'
+              columns={[
+                {
+                  id: 'createdAt',
+                  header: 'Fecha y hora',
+                  headerClassName: 'w-[180px] pl-4',
+                  cellClassName: 'pl-4 text-xs font-medium text-muted-foreground tabular-nums',
+                  cell: (m) => formatMovementDate(m.createdAt)
+                },
+                {
+                  id: 'type',
+                  header: 'Tipo',
+                  headerClassName: 'w-[115px]',
+                  cell: (m) =>
+                    m.type === 'INCOME' ? (
+                      <Badge
+                        variant='outline'
+                        className='border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300'
+                      >
+                        <ArrowDownLeft className='mr-1 h-3 w-3' />
+                        Ingreso
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant='outline'
+                        className='border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300'
+                      >
+                        <ArrowUpRight className='mr-1 h-3 w-3' />
+                        Egreso
+                      </Badge>
+                    )
+                },
+                {
+                  id: 'concept',
+                  header: 'Concepto / Detalle',
+                  cellClassName: 'text-sm font-medium text-foreground',
+                  cell: (m) => m.concept
+                },
+                {
+                  id: 'sourceType',
+                  header: 'Origen',
+                  cell: (m) => getSourceTypeBadge(m.sourceType)
+                },
+                {
+                  id: 'amount',
+                  header: 'Monto ($)',
+                  headerClassName: 'pr-4 text-right',
+                  cellClassName: 'pr-4 text-right',
+                  cell: (m) => {
                     const isIncome = m.type === 'INCOME';
-
                     return (
-                      <TableRow key={m.movementId}>
-                        <TableCell className='pl-4 text-xs font-medium text-muted-foreground tabular-nums'>
-                          {formatMovementDate(m.createdAt)}
-                        </TableCell>
-                        <TableCell>
-                          {isIncome ? (
-                            <Badge
-                              variant='outline'
-                              className='border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300'
-                            >
-                              <ArrowDownLeft className='mr-1 h-3 w-3' />
-                              Ingreso
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant='outline'
-                              className='border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300'
-                            >
-                              <ArrowUpRight className='mr-1 h-3 w-3' />
-                              Egreso
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className='text-sm font-medium text-foreground'>
-                          {m.concept}
-                        </TableCell>
-                        <TableCell>{getSourceTypeBadge(m.sourceType)}</TableCell>
-                        <TableCell className='pr-4 text-right'>
-                          <span
-                            className={`text-sm font-bold tabular-nums ${
-                              isIncome
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-rose-700 dark:text-rose-400'
-                            }`}
-                          >
-                            {isIncome ? '+' : '-'}${Number(m.amount).toFixed(2)}
-                          </span>
-                        </TableCell>
-                      </TableRow>
+                      <span
+                        className={`text-sm font-bold tabular-nums ${
+                          isIncome
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {isIncome ? '+' : '-'}${Number(m.amount).toFixed(2)}
+                      </span>
                     );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                  }
+                }
+              ]}
+              renderMobileCard={(m) => (
+                <MovementMobileCard key={m.movementId} movement={m} />
+              )}
+            />
 
             {/* Pagination */}
             <div className='flex flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row'>

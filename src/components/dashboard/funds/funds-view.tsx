@@ -7,20 +7,13 @@ import { Heading } from '@/components/ui/heading';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import {
   PiggyBank,
   Plus,
@@ -207,9 +200,92 @@ export function FundsView() {
           </div>
         ) : (
           <>
-            {/* Mobile Cards */}
-            <div className='space-y-2.5 md:hidden'>
-              {funds.map((fund) => {
+            <ResponsiveDataTable<Fund>
+              data={funds}
+              getRowKey={(fund) => fund.fundId}
+              tableContainerClassName='overflow-x-auto rounded-xl border bg-card'
+              headerRowClassName='bg-muted/30 hover:bg-muted/30'
+              columns={[
+                {
+                  id: 'fund',
+                  header: 'Fondo',
+                  cellClassName: 'max-w-[340px]',
+                  cell: (fund) => (
+                    <>
+                      <Link
+                        href={`/dashboard/funds/${fund.fundId}`}
+                        className='block truncate font-semibold text-foreground hover:underline'
+                      >
+                        {fund.name}
+                      </Link>
+                      <p className='truncate text-xs text-muted-foreground'>
+                        {fund.description || 'Fondo permanente de la comuna.'}
+                      </p>
+                    </>
+                  )
+                },
+                {
+                  id: 'status',
+                  header: 'Estado',
+                  cell: () => (
+                    <Badge
+                      variant='outline'
+                      className='gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'
+                    >
+                      <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                      Activo
+                    </Badge>
+                  )
+                },
+                {
+                  id: 'movements',
+                  header: 'Movimientos',
+                  headerClassName: 'text-right',
+                  cellClassName: 'text-right text-xs text-muted-foreground tabular-nums',
+                  cell: (fund) => fund.movementsCount || 0
+                },
+                {
+                  id: 'balance',
+                  header: 'Saldo actual',
+                  headerClassName: 'text-right',
+                  cellClassName: 'text-right font-bold text-emerald-700 tabular-nums dark:text-emerald-400',
+                  cell: (fund) => `$${Number(fund.currentBalance || 0).toFixed(2)}`
+                },
+                {
+                  id: 'actions',
+                  header: 'Acciones',
+                  headerClassName: 'text-right',
+                  cellClassName: 'text-right',
+                  cell: (fund) => (
+                    <div className='flex items-center justify-end gap-1.5'>
+                      <Button
+                        asChild
+                        variant='outline'
+                        size='sm'
+                        className='h-8 text-xs font-medium'
+                      >
+                        <Link href={`/dashboard/funds/${fund.fundId}`}>
+                          Ver Kardex
+                          <ArrowRight className='ml-1.5 h-3.5 w-3.5' />
+                        </Link>
+                      </Button>
+
+                      {canCreateMovement && (
+                        <Button
+                          size='sm'
+                          onClick={() => handleOpenMovement(fund)}
+                          className='h-8 px-2.5 text-xs'
+                          title='Registrar movimiento'
+                          aria-label={`Registrar movimiento en ${fund.name}`}
+                        >
+                          <Plus className='h-3.5 w-3.5' />
+                        </Button>
+                      )}
+                    </div>
+                  )
+                }
+              ]}
+              renderMobileCard={(fund) => {
                 const balance = Number(fund.currentBalance || 0);
 
                 return (
@@ -286,87 +362,8 @@ export function FundsView() {
                     </div>
                   </div>
                 );
-              })}
-            </div>
-
-            {/* Desktop Table */}
-            <div className='hidden overflow-x-auto rounded-xl border bg-card md:block'>
-              <Table>
-                <TableHeader>
-                  <TableRow className='bg-muted/30 hover:bg-muted/30'>
-                    <TableHead>Fondo</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead className='text-right'>Movimientos</TableHead>
-                    <TableHead className='text-right'>Saldo actual</TableHead>
-                    <TableHead className='text-right'>Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {funds.map((fund) => {
-                    const balance = Number(fund.currentBalance || 0);
-
-                    return (
-                      <TableRow key={fund.fundId}>
-                        <TableCell className='max-w-[340px]'>
-                          <Link
-                            href={`/dashboard/funds/${fund.fundId}`}
-                            className='block truncate font-semibold text-foreground hover:underline'
-                          >
-                            {fund.name}
-                          </Link>
-                          <p className='truncate text-xs text-muted-foreground'>
-                            {fund.description ||
-                              'Fondo permanente de la comuna.'}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant='outline'
-                            className='gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'
-                          >
-                            <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
-                            Activo
-                          </Badge>
-                        </TableCell>
-                        <TableCell className='text-right text-xs text-muted-foreground tabular-nums'>
-                          {fund.movementsCount || 0}
-                        </TableCell>
-                        <TableCell className='text-right font-bold text-emerald-700 tabular-nums dark:text-emerald-400'>
-                          ${balance.toFixed(2)}
-                        </TableCell>
-                        <TableCell className='text-right'>
-                          <div className='flex items-center justify-end gap-1.5'>
-                            <Button
-                              asChild
-                              variant='outline'
-                              size='sm'
-                              className='h-8 text-xs font-medium'
-                            >
-                              <Link href={`/dashboard/funds/${fund.fundId}`}>
-                                Ver Kardex
-                                <ArrowRight className='ml-1.5 h-3.5 w-3.5' />
-                              </Link>
-                            </Button>
-
-                            {canCreateMovement && (
-                              <Button
-                                size='sm'
-                                onClick={() => handleOpenMovement(fund)}
-                                className='h-8 px-2.5 text-xs'
-                                title='Registrar movimiento'
-                                aria-label={`Registrar movimiento en ${fund.name}`}
-                              >
-                                <Plus className='h-3.5 w-3.5' />
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+              }}
+            />
 
             {/* Pagination */}
             <div className='flex flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row'>

@@ -4,20 +4,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import { toast } from 'sonner';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
@@ -358,28 +351,22 @@ export default function NoticesDataTable() {
         isFetching={isFetching}
       />
 
-      {/* Mobile Card View */}
-      <div className='space-y-3 md:hidden'>
-        {isLoading ? (
-          Array.from({ length: Math.min(pageSize, 5) }).map((_, index) => (
-            <div key={index} className='rounded-xl border bg-card p-4 space-y-2.5'>
-              <div className='flex gap-3'>
-                <Skeleton className='h-14 w-20 rounded-lg shrink-0' />
-                <div className='flex-1 space-y-1.5'>
-                  <Skeleton className='h-4 w-40' />
-                  <Skeleton className='h-3 w-full' />
-                </div>
-              </div>
-            </div>
-          ))
-        ) : notices.length > 0 ? (
-          notices.map((notice) => (
-            <div
-              key={notice.newsId}
-              className='rounded-xl border bg-card p-3.5 space-y-3'
-            >
-              <div className='flex items-start gap-3'>
-                <div className='relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted/40 flex items-center justify-center'>
+      <ResponsiveDataTable<Notice>
+        data={notices}
+        getRowKey={(notice) => notice.newsId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No hay noticias disponibles'
+        tableContainerClassName='rounded-xl border bg-card overflow-hidden'
+        headerRowClassName='bg-muted/40'
+        columns={[
+          {
+            id: 'publication',
+            header: 'Publicación',
+            cellClassName: 'max-w-[380px]',
+            cell: (notice) => (
+              <div className='flex items-center gap-3'>
+                <div className='relative h-10 w-14 shrink-0 overflow-hidden rounded-md border bg-muted/40 flex items-center justify-center'>
                   {notice.coverImageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -388,201 +375,193 @@ export default function NoticesDataTable() {
                       className='h-full w-full object-cover'
                     />
                   ) : (
-                    <FileText className='h-5 w-5 text-muted-foreground/60' />
+                    <FileText className='h-4 w-4 text-muted-foreground/60' />
                   )}
                 </div>
-
                 <div className='min-w-0 flex-1'>
-                  <p className='font-semibold text-sm text-foreground line-clamp-2 leading-snug'>
+                  <p className='truncate font-medium text-sm text-foreground'>
                     {notice.title}
                   </p>
-                  <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
-                    <Badge variant='outline' className='text-[10px] py-0'>
-                      {notice.type || 'Noticia'}
-                    </Badge>
-                    <Badge
-                      variant={notice.published ? 'outline' : 'secondary'}
-                      className={`text-[10px] py-0 ${
-                        notice.published
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                          : ''
-                      }`}
-                    >
-                      {notice.published ? 'Publicada' : 'Borrador'}
-                    </Badge>
-                  </div>
+                  {notice.description && (
+                    <p className='truncate text-xs text-muted-foreground'>
+                      {notice.description}
+                    </p>
+                  )}
                 </div>
-
-                {(canReadNotice || canUpdateNotice) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant='ghost'
-                        size='icon'
-                        className='h-8 w-8 shrink-0 -mr-1 -mt-1'
-                        aria-label='Acciones de noticia'
-                      >
-                        <MoreVertical className='h-4 w-4' />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align='end'>
-                      {canReadNotice && (
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/notices/${notice.newsId}/preview`}>
-                            <Eye className='mr-2 h-4 w-4' />
-                            Ver detalle
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {canUpdateNotice && (
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/notices/${notice.newsId}`}>
-                            <Pencil className='mr-2 h-4 w-4' />
-                            Editar
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+              </div>
+            )
+          },
+          {
+            id: 'type',
+            header: 'Categoría',
+            cell: (notice) => (
+              <Badge variant='outline' className='text-xs'>
+                {notice.type || 'Noticia'}
+              </Badge>
+            )
+          },
+          {
+            id: 'status',
+            header: 'Estado',
+            cell: (notice) => (
+              <Badge
+                variant={notice.published ? 'outline' : 'secondary'}
+                className={`text-xs ${
+                  notice.published
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : ''
+                }`}
+              >
+                {notice.published ? 'Publicada' : 'Borrador'}
+              </Badge>
+            )
+          },
+          {
+            id: 'date',
+            header: 'Fecha',
+            headerClassName: 'text-center',
+            cellClassName: 'text-center tabular-nums whitespace-nowrap text-xs text-muted-foreground',
+            cell: (notice) =>
+              notice.createdAt ? format(new Date(notice.createdAt), 'dd/MM/yyyy') : '-'
+          },
+          {
+            id: 'actions',
+            header: 'Acciones',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            cell: (notice) => (
+              <div className='flex justify-end gap-1'>
+                {canReadNotice && (
+                  <Button
+                    asChild
+                    variant='ghost'
+                    size='icon'
+                    title='Ver detalle'
+                  >
+                    <Link href={`/dashboard/notices/${notice.newsId}/preview`}>
+                      <Eye className='h-4 w-4' />
+                    </Link>
+                  </Button>
+                )}
+                {canUpdateNotice && (
+                  <Button
+                    asChild
+                    variant='ghost'
+                    size='icon'
+                    title='Editar'
+                  >
+                    <Link href={`/dashboard/notices/${notice.newsId}`}>
+                      <Pencil className='h-4 w-4' />
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            )
+          }
+        ]}
+        renderMobileSkeleton={(index) => (
+          <div key={index} className='rounded-xl border bg-card p-4 space-y-2.5'>
+            <div className='flex gap-3'>
+              <Skeleton className='h-14 w-20 rounded-lg shrink-0' />
+              <div className='flex-1 space-y-1.5'>
+                <Skeleton className='h-4 w-40' />
+                <Skeleton className='h-3 w-full' />
+              </div>
+            </div>
+          </div>
+        )}
+        renderDesktopSkeletonRow={(index) => <NoticesTableRowSkeleton key={index} />}
+        renderMobileCard={(notice) => (
+          <div
+            key={notice.newsId}
+            className='rounded-xl border bg-card p-3.5 space-y-3'
+          >
+            <div className='flex items-start gap-3'>
+              <div className='relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted/40 flex items-center justify-center'>
+                {notice.coverImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={notice.coverImageUrl}
+                    alt={notice.title}
+                    className='h-full w-full object-cover'
+                  />
+                ) : (
+                  <FileText className='h-5 w-5 text-muted-foreground/60' />
                 )}
               </div>
 
-              {notice.description && (
-                <p className='line-clamp-2 text-xs text-muted-foreground'>
-                  {notice.description}
+              <div className='min-w-0 flex-1'>
+                <p className='font-semibold text-sm text-foreground line-clamp-2 leading-snug'>
+                  {notice.title}
                 </p>
-              )}
-
-              <div className='flex items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground tabular-nums'>
-                <Calendar className='h-3.5 w-3.5' />
-                <span>
-                  {notice.createdAt
-                    ? format(new Date(notice.createdAt), 'dd/MM/yyyy')
-                    : '-'}
-                </span>
+                <div className='mt-1.5 flex flex-wrap items-center gap-1.5'>
+                  <Badge variant='outline' className='text-[10px] py-0'>
+                    {notice.type || 'Noticia'}
+                  </Badge>
+                  <Badge
+                    variant={notice.published ? 'outline' : 'secondary'}
+                    className={`text-[10px] py-0 ${
+                      notice.published
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : ''
+                    }`}
+                  >
+                    {notice.published ? 'Publicada' : 'Borrador'}
+                  </Badge>
+                </div>
               </div>
+
+              {(canReadNotice || canUpdateNotice) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1 -mt-1'
+                      aria-label='Acciones de noticia'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canReadNotice && (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/notices/${notice.newsId}/preview`}>
+                          <Eye className='mr-2 h-4 w-4' />
+                          Ver detalle
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {canUpdateNotice && (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/notices/${notice.newsId}`}>
+                          <Pencil className='mr-2 h-4 w-4' />
+                          Editar
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
-          ))
-        ) : (
-          <div className='rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground'>
-            No hay noticias disponibles
+
+            {notice.description && (
+              <p className='line-clamp-2 text-xs text-muted-foreground'>
+                {notice.description}
+              </p>
+            )}
+
+            <div className='flex items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground tabular-nums'>
+              <Calendar className='h-3.5 w-3.5' />
+              <span>
+                {notice.createdAt
+                  ? format(new Date(notice.createdAt), 'dd/MM/yyyy')
+                  : '-'}
+              </span>
+            </div>
           </div>
         )}
-      </div>
-
-      {/* Desktop Table View */}
-      <div className='hidden md:block rounded-xl border bg-card overflow-hidden'>
-        <Table>
-          <TableHeader>
-            <TableRow className='bg-muted/40'>
-              <TableHead>Publicación</TableHead>
-              <TableHead>Categoría</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className='text-center'>Fecha</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, index) => (
-                <NoticesTableRowSkeleton key={index} />
-              ))
-            ) : notices.length > 0 ? (
-              notices.map((notice) => (
-                <TableRow key={notice.newsId}>
-                  <TableCell className='max-w-[380px]'>
-                    <div className='flex items-center gap-3'>
-                      <div className='relative h-10 w-14 shrink-0 overflow-hidden rounded-md border bg-muted/40 flex items-center justify-center'>
-                        {notice.coverImageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={notice.coverImageUrl}
-                            alt={notice.title}
-                            className='h-full w-full object-cover'
-                          />
-                        ) : (
-                          <FileText className='h-4 w-4 text-muted-foreground/60' />
-                        )}
-                      </div>
-                      <div className='min-w-0 flex-1'>
-                        <p className='truncate font-medium text-sm text-foreground'>
-                          {notice.title}
-                        </p>
-                        {notice.description && (
-                          <p className='truncate text-xs text-muted-foreground'>
-                            {notice.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant='outline' className='text-xs'>
-                      {notice.type || 'Noticia'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={notice.published ? 'outline' : 'secondary'}
-                      className={`text-xs ${
-                        notice.published
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                          : ''
-                      }`}
-                    >
-                      {notice.published ? 'Publicada' : 'Borrador'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='text-center tabular-nums whitespace-nowrap text-xs text-muted-foreground'>
-                    {notice.createdAt
-                      ? format(new Date(notice.createdAt), 'dd/MM/yyyy')
-                      : '-'}
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <div className='flex justify-end gap-1'>
-                      {canReadNotice && (
-                        <Button
-                          asChild
-                          variant='ghost'
-                          size='icon'
-                          title='Ver detalle'
-                        >
-                          <Link
-                            href={`/dashboard/notices/${notice.newsId}/preview`}
-                          >
-                            <Eye className='h-4 w-4' />
-                          </Link>
-                        </Button>
-                      )}
-                      {canUpdateNotice && (
-                        <Button
-                          asChild
-                          variant='ghost'
-                          size='icon'
-                          title='Editar'
-                        >
-                          <Link href={`/dashboard/notices/${notice.newsId}`}>
-                            <Pencil className='h-4 w-4' />
-                          </Link>
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className='h-24 text-center text-muted-foreground'
-                >
-                  No hay noticias disponibles
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      />
 
       <div>
         <div className='mb-2 text-center text-xs text-muted-foreground sm:text-left tabular-nums'>

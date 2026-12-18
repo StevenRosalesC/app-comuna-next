@@ -30,6 +30,8 @@ Spanish version: [README.es.md](README.es.md)
 
 ![Overview (light)](docs/screenshots/dashboard-overview-light.png)
 
+![Land plots cadastral map (light)](docs/screenshots/dashboard-land-plots-light.png)
+
 ![People registry (light)](docs/screenshots/dashboard-persons-light.png)
 
 ![Collections (light)](docs/screenshots/dashboard-collections-light.png)

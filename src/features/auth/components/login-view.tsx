@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import LoginForm from '@/components/auth/login-form';
 import ApiStatus from '@/components/auth/api-status';
+import { SetupRedirectGuard } from '@/components/auth/setup-redirect-guard';
 import Image from 'next/image';
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 export default function LoginViewPage() {
   return (
     <div className='relative h-screen flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-2 lg:px-0'>
+      <SetupRedirectGuard />
       <div className='relative order-last hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex'>
         <div className='absolute inset-0 bg-zinc-900'>
           <Image

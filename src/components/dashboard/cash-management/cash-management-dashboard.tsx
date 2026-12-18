@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import PageContainer from '@/components/layout/page-container';
 import { Heading } from '@/components/ui/heading';
-import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,6 +13,7 @@ import {
   DialogTitle,
   DialogDescription
 } from '@/components/ui/dialog';
+import Link from 'next/link';
 import {
   Plus,
   TrendingUp,
@@ -79,46 +79,70 @@ export function CashManagementDashboard() {
 
   return (
     <PageContainer scrollable>
-      <div className='space-y-6'>
+      <div className='space-y-3.5 sm:space-y-5'>
         {/* Page Header */}
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex items-center justify-between gap-2 border-b pb-3 sm:pb-4'>
           <Heading
             title='Gestión de Caja'
             description='Control de apertura y cierre de caja, registro de cobros, ingresos extraordinarios, gastos y arqueo financiero.'
+            details={[
+              {
+                title: 'Fondo Inicial Registrado',
+                description:
+                  'El monto ingresado al abrir quedará asentado como saldo base para el cuadre final en el arqueo de cierre.'
+              },
+              {
+                title: 'Cobros y Facturación en Vivo',
+                description:
+                  'Todos los pagos de cuotas y servicios registrados en el sistema se vincularán automáticamente a la sesión activa.'
+              },
+              {
+                title: 'Cierre y Arqueo Diario',
+                description:
+                  'Al concluir la jornada de cobros, utiliza la opción de cierre para generar el balance e imprimir el reporte PDF.'
+              }
+            ]}
           />
-          <div className='flex items-center gap-2'>
+          <div className='flex shrink-0 items-center gap-2'>
+            {!loadingRegister && !activeRegister && (
+              <Button variant='outline' size='sm' asChild className='h-8 text-xs'>
+                <Link href='/dashboard/cash-management/history'>
+                  <History className='mr-1.5 h-3.5 w-3.5' />
+                  <span className='hidden sm:inline'>Historial</span>
+                </Link>
+              </Button>
+            )}
             <GenerateReportDialog />
           </div>
         </div>
-        <Separator />
 
         {/* Flat Typographic KPI Summary Strip */}
-        <div className='grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-xl border bg-card overflow-hidden'>
+        <div className='grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl border overflow-hidden'>
           {/* 1. Estado de Caja */}
           <button
             type='button'
             onClick={() => setActiveTab('overview')}
-            className='p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer'
+            className='bg-card p-3 sm:p-4 text-left transition-colors hover:bg-muted/30 cursor-pointer min-w-0'
           >
-            <span className='text-xs font-medium text-muted-foreground'>
+            <span className='text-[11px] sm:text-xs font-medium text-muted-foreground block truncate'>
               Estado de Caja
             </span>
             {loadingRegister ? (
-              <Skeleton className='mt-2 h-7 w-20' />
+              <Skeleton className='mt-1.5 h-6 w-20' />
             ) : (
-              <div className='mt-2 flex items-center gap-2'>
+              <div className='mt-1 sm:mt-1.5 flex items-center gap-1.5'>
                 <span
                   className={cn(
                     'h-2 w-2 rounded-full shrink-0',
                     activeRegister ? 'bg-emerald-500' : 'bg-zinc-400 dark:bg-zinc-600'
                   )}
                 />
-                <span className='text-lg sm:text-xl font-bold tracking-tight text-foreground'>
+                <span className='text-base sm:text-xl font-bold tracking-tight text-foreground'>
                   {activeRegister ? 'Abierta' : 'Cerrada'}
                 </span>
               </div>
             )}
-            <p className='mt-1 text-xs text-muted-foreground truncate'>
+            <p className='mt-0.5 hidden sm:block text-xs text-muted-foreground truncate'>
               {activeRegister
                 ? `Iniciada con $${initialAmount.toFixed(2)}`
                 : 'Requiere apertura para cobros'}
@@ -129,19 +153,19 @@ export function CashManagementDashboard() {
           <button
             type='button'
             onClick={() => setActiveTab('overview')}
-            className='p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer'
+            className='bg-card p-3 sm:p-4 text-left transition-colors hover:bg-muted/30 cursor-pointer min-w-0'
           >
-            <span className='text-xs font-medium text-muted-foreground'>
+            <span className='text-[11px] sm:text-xs font-medium text-muted-foreground block truncate'>
               Saldo en Caja
             </span>
             {loadingRegister ? (
-              <Skeleton className='mt-2 h-7 w-24' />
+              <Skeleton className='mt-1.5 h-6 w-24' />
             ) : (
-              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+              <p className='mt-1 sm:mt-1.5 text-base sm:text-xl font-bold tracking-tight tabular-nums text-foreground truncate'>
                 ${finalAmount.toFixed(2)}
               </p>
             )}
-            <p className='mt-1 text-xs text-muted-foreground'>
+            <p className='mt-0.5 hidden sm:block text-xs text-muted-foreground truncate'>
               Efectivo acumulado en sesión
             </p>
           </button>
@@ -150,17 +174,17 @@ export function CashManagementDashboard() {
           <button
             type='button'
             onClick={() => setActiveTab('incomes')}
-            className='p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer'
+            className='bg-card p-3 sm:p-4 text-left transition-colors hover:bg-muted/30 cursor-pointer min-w-0'
           >
-            <span className='text-xs font-medium text-muted-foreground'>
+            <span className='text-[11px] sm:text-xs font-medium text-muted-foreground block truncate'>
               Ingresos Sesión
             </span>
             {loadingIncomes ? (
-              <Skeleton className='mt-2 h-7 w-20' />
+              <Skeleton className='mt-1.5 h-6 w-20' />
             ) : (
               <p
                 className={cn(
-                  'mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums',
+                  'mt-1 sm:mt-1.5 text-base sm:text-xl font-bold tracking-tight tabular-nums truncate',
                   totalIncomesAmount > 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-foreground'
@@ -169,7 +193,7 @@ export function CashManagementDashboard() {
                 {totalIncomesAmount > 0 ? '+' : ''}${totalIncomesAmount.toFixed(2)}
               </p>
             )}
-            <p className='mt-1 text-xs text-muted-foreground'>
+            <p className='mt-0.5 hidden sm:block text-xs text-muted-foreground truncate'>
               {incomesData?.total ?? 0} registros de ingreso
             </p>
           </button>
@@ -178,17 +202,17 @@ export function CashManagementDashboard() {
           <button
             type='button'
             onClick={() => setActiveTab('expenses')}
-            className='p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer'
+            className='bg-card p-3 sm:p-4 text-left transition-colors hover:bg-muted/30 cursor-pointer min-w-0'
           >
-            <span className='text-xs font-medium text-muted-foreground'>
+            <span className='text-[11px] sm:text-xs font-medium text-muted-foreground block truncate'>
               Gastos Registrados
             </span>
             {loadingExpenses ? (
-              <Skeleton className='mt-2 h-7 w-20' />
+              <Skeleton className='mt-1.5 h-6 w-20' />
             ) : (
               <p
                 className={cn(
-                  'mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums',
+                  'mt-1 sm:mt-1.5 text-base sm:text-xl font-bold tracking-tight tabular-nums truncate',
                   totalExpensesAmount > 0
                     ? 'text-rose-600 dark:text-rose-400'
                     : 'text-foreground'
@@ -197,15 +221,19 @@ export function CashManagementDashboard() {
                 {totalExpensesAmount > 0 ? '-' : ''}${totalExpensesAmount.toFixed(2)}
               </p>
             )}
-            <p className='mt-1 text-xs text-muted-foreground'>
+            <p className='mt-0.5 hidden sm:block text-xs text-muted-foreground truncate'>
               {expensesData?.total ?? 0} egresos contabilizados
             </p>
           </button>
         </div>
 
         {/* Tabs Navigation */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className='w-full space-y-4'>
-          <div className='border-b pb-2'>
+        <Tabs
+          value={!activeRegister && activeTab !== 'history' ? 'overview' : activeTab}
+          onValueChange={setActiveTab}
+          className='w-full space-y-3'
+        >
+          {activeRegister && (
             <TabsList className='grid grid-cols-2 sm:inline-flex !h-auto sm:!h-9 w-full sm:w-auto items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground gap-1'>
               <TabsTrigger value='overview' className='flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 sm:py-1'>
                 <Receipt className='h-3.5 w-3.5 shrink-0' />
@@ -224,10 +252,10 @@ export function CashManagementDashboard() {
                 <span>Historial</span>
               </TabsTrigger>
             </TabsList>
-          </div>
+          )}
 
           {/* Tab 1: Overview (Active Register) */}
-          <TabsContent value='overview' className='space-y-4 mt-4'>
+          <TabsContent value='overview' className='space-y-4 mt-0'>
             <ActiveCashRegisterWrapper key={refreshKey} onRefresh={handleRefresh} />
           </TabsContent>
 

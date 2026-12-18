@@ -30,7 +30,23 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 ![Personas (claro)](docs/screenshots/dashboard-persons-light.png)
 
+![Colectas (claro)](docs/screenshots/dashboard-collections-light.png)
+
+![Fondos comunitarios (claro)](docs/screenshots/dashboard-funds-light.png)
+
+![Kardex de fondo (claro)](docs/screenshots/dashboard-fund-detail-light.png)
+
 ![Caja (claro)](docs/screenshots/dashboard-cash-management-light.png)
+
+![Noticias backoffice (claro)](docs/screenshots/dashboard-notices-light.png)
+
+![Panel de administración (claro)](docs/screenshots/dashboard-admin-light.png)
+
+![Roles y matriz de permisos (claro)](docs/screenshots/dashboard-roles-light.png)
+
+![Analítica de personas (claro)](docs/screenshots/dashboard-analytics-light.png)
+
+![Navegación móvil y tarjetas](docs/screenshots/dashboard-mobile-notices.png)
 
 ![Resumen (oscuro)](docs/screenshots/dashboard-overview-collapsed.png)
 
@@ -38,27 +54,27 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 ### Sitio público
 
-- Página de inicio con información institucional y datos destacados de la comunidad
+- Página de inicio dinámica con información institucional, dirigentes vinculados a comuneros, galerías de barrios y preguntas frecuentes (FAQs)
 - Listado de noticias/publicaciones y páginas de detalle con SEO
 - Páginas de Acerca de y Contacto
-- Soporte de modo oscuro
+- Visor de imágenes en pantalla completa y soporte de modo oscuro
 
 ### Dashboard privado (RBAC)
 
-- Registro de personas (persons) y gestión de comuneros (incluyendo pestaña de terrenos asignados)
+- Diseño responsivo con barra de navegación inferior estilo móvil y componente unificado `ResponsiveDataTable` (tarjetas en móvil + tablas en escritorio)
+- Registro de personas (persons) y gestión de comuneros (pestaña de terrenos asignados y alta en diálogo modal)
 - Mapa catastral interactivo de terrenos (`/dashboard/land-plots`):
   - Dibujo y edición de polígonos sobre mapa satelital/vectorial con cálculo en vivo de área (m²) y perímetro (m), *snapping* de vértices y validación de auto-intersecciones
-  - Proveedor y capas configurables por variables de entorno: **MapLibre GL** gratuito (ortofoto satelital HD autocontenida en `public/maps/bambil.pmtiles`, MapTiler Streets v4 vectorial con huellas de viviendas, Esri Wayback sin nubes y OpenStreetMap) o **Google Maps HD** opcional
-  - Coloración temática dinámica por estado del terreno, barrio o estado de cuotas anuales del comunero
+  - Proveedor y capas configurables por variables de entorno: **MapLibre GL** gratuito (ortofoto satelital HD autocontenida en `public/maps/bambil.pmtiles` con soporte HTTP byte-range, MapTiler Streets v4 vectorial con huellas de viviendas, Esri Wayback sin nubes y OpenStreetMap) o **Google Maps HD** opcional
+  - Coloración temática dinámica por estado del terreno, barrio o estado de cuotas anuales del comunero, más límites/etiquetas de barrios y menú de opciones del mapa
   - Generación automática estandarizada de código de lote (`{BARRIO}-{USO}-{ESTADO}-{001}`) y nombre sugerido
   - Filtros, tarjetas KPI, vista Mapa/Lista persistente, panel lateral de detalle y exportación GeoJSON
 - Control de cuotas anuales y pagos de miembros
-- Colectas solidarias y fondos comunitarios (Kardex)
-- Gestión de catálogos de requisitos y tipos de documento
-- Gestión de catálogos de barrios/sectores
-- Backoffice de noticias (crear, editar, previsualizar, publicar) con editor de texto enriquecido
-- Gestión de caja (historial de ingresos/egresos, recibos/facturación)
-- Gestión de usuarios y roles con permisos por módulo/acción
+- Colectas solidarias (tabla paginada con filtro de 30 días, aportes externos y no comuneros) y fondos comunitarios (Kardex con paginación y filtros)
+- Panel de Administración centralizado (requisitos, tipos de documento, cuotas anuales, barrios con galería de fotos y límites en mapa, ajustes de página de inicio y editor de FAQs)
+- Backoffice de noticias (KPIs, filtros por estado, crear, editar, previsualizar, publicar) con editor de texto enriquecido
+- Gestión de caja (historial de ingresos/egresos, recibos/facturación y reportes PDF mejorados)
+- Gestión de usuarios y roles con matriz responsiva de permisos por módulo/acción
 - Utilidades de reportes/exportación
 
 ## Stack Tecnológico

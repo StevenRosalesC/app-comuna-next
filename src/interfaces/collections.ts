@@ -133,6 +133,8 @@ export interface GetCollectionsParams {
   search?: string;
   collectionStatus?: CollectionStatus | string;
   reasonType?: CollectionReasonType | string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface GetContributionsParams {
@@ -149,7 +151,17 @@ export interface PaginatedCollectionsResponse {
   count: number;
 }
 
+export interface ContributionFilterCounts {
+  total: number;
+  pending: number;
+  paid: number;
+  announced: number;
+  exonerated?: number;
+  external: number;
+}
+
 export interface PaginatedContributionsResponse {
   data: Contribution[];
   count: number;
+  counts?: ContributionFilterCounts;
 }

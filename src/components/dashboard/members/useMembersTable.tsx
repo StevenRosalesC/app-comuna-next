@@ -1,7 +1,9 @@
 import {
   useReactTable,
   getCoreRowModel,
-  SortingState
+  SortingState,
+  RowSelectionState,
+  OnChangeFn
 } from '@tanstack/react-table';
 import { useMembersTableColumns } from './members-table-columns';
 import { Member } from '@/interfaces/members';
@@ -21,6 +23,8 @@ interface UseMembersTableProps {
   data: Member[];
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
+  rowSelection: RowSelectionState;
+  onRowSelectionChange: OnChangeFn<RowSelectionState>;
   onEdit: (member: Member) => void;
   onView: (member: Member) => void;
   onDelete: (member: Member) => void;
@@ -30,6 +34,8 @@ export function useMembersTable({
   data,
   sorting,
   onSortingChange,
+  rowSelection,
+  onRowSelectionChange,
   onEdit,
   onView,
   onDelete
@@ -38,12 +44,14 @@ export function useMembersTable({
   const canDelete = usePermission(ValidModules.MEMBERS, [ValidActions.DELETE]);
   const columns = useMembersTableColumns({
     actions: (member: Member) => (
-      <div className='flex items-center justify-end gap-4'>
+      <div className='flex items-center justify-end gap-1.5'>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
-              className='text-blue-600 hover:underline'
+              type='button'
+              className='inline-flex h-8 w-8 items-center justify-center rounded-md text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-950/40'
               title='Ver'
+              aria-label='Ver comunero'
               onClick={() => onView(member)}
             >
               <Eye className='h-4 w-4' />
@@ -55,8 +63,10 @@ export function useMembersTable({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                className='text-yellow-600 hover:underline'
+                type='button'
+                className='inline-flex h-8 w-8 items-center justify-center rounded-md text-yellow-600 transition-colors hover:bg-yellow-50 dark:hover:bg-yellow-950/40'
                 title='Editar'
+                aria-label='Editar comunero'
                 onClick={() => onEdit(member)}
               >
                 <Pencil className='h-4 w-4' />
@@ -69,8 +79,10 @@ export function useMembersTable({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                className='text-red-600 hover:underline'
+                type='button'
+                className='inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/40'
                 title='Eliminar'
+                aria-label='Eliminar comunero'
                 onClick={() => onDelete(member)}
               >
                 <Trash2 className='h-4 w-4' />
@@ -86,8 +98,11 @@ export function useMembersTable({
   const table = useReactTable({
     data,
     columns,
+    getRowId: (row) => row.memberId,
     getCoreRowModel: getCoreRowModel(),
-    state: { sorting },
+    enableRowSelection: true,
+    state: { sorting, rowSelection },
+    onRowSelectionChange,
     onSortingChange: (updater) => {
       if (typeof updater === 'function') {
         const newSorting = updater(sorting);
@@ -99,5 +114,5 @@ export function useMembersTable({
     manualSorting: true
   });
 
-  return { table, columns };
+  return { table, columns, canEdit, canDelete };
 }

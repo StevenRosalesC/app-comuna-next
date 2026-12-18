@@ -5,8 +5,22 @@ import { Button } from '../ui/button';
 import Aos from '../aos';
 import Link from 'next/link';
 import { Landmark, MapPin, Newspaper } from 'lucide-react';
+import { SiteSettings } from 'types';
+import { ZoomableImageTrigger } from '../ui/image-lightbox';
 
-export default function HeroSection() {
+export default function HeroSection({ settings }: { settings?: SiteSettings }) {
+  const badge = settings?.heroBadge || 'Portal institucional • Turismo comunitario';
+  const title = settings?.heroTitle || 'Comuna Bambil Collao';
+  const description =
+    settings?.heroDescription ||
+    'Información institucional, comunicados oficiales y guía básica para visitantes en Santa Elena, Ecuador.';
+  const imageUrl =
+    settings?.heroImageUrl ||
+    'https://ik.imagekit.io/stevenrosales/app-comuna/comuna.webp?updatedAt=1737254562322';
+  const locationLabel = settings?.heroLocationLabel || 'Santa Elena, Ecuador';
+  const locationSublabel =
+    settings?.heroLocationSublabel || 'Parroquia Colonche • Bambil Collao';
+
   return (
     <>
       <Aos />
@@ -20,14 +34,13 @@ export default function HeroSection() {
             <div className='lg:col-span-7'>
               <div className='inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/80 px-3 py-1 text-sm font-medium text-muted-foreground dark:bg-background/50'>
                 <Landmark className='h-4 w-4 text-primary' aria-hidden='true' />
-                Portal institucional • Turismo comunitario
+                {badge}
               </div>
               <Title className='mt-4'>
-                <span className='text-primary'>Comuna Bambil Collao</span>
+                <span className='text-primary'>{title}</span>
               </Title>
               <Paragraph className='max-w-2xl md:text-lg lg:text-xl'>
-                Información institucional, comunicados oficiales y guía básica
-                para visitantes en Santa Elena, Ecuador.
+                {description}
               </Paragraph>
 
               <div className='mt-6 flex flex-col gap-3 sm:flex-row'>
@@ -83,19 +96,22 @@ export default function HeroSection() {
 
             <div className='lg:col-span-5' aria-label='Imagen de la comuna'>
               <div className='relative'>
-                <Image
-                  src='https://ik.imagekit.io/stevenrosales/app-comuna/comuna.webp?updatedAt=1737254562322'
-                  width={800}
-                  height={1000}
-                  className='aspect-[4/5] w-full rounded-2xl object-cover shadow-lg'
-                  alt='Comuna Bambil Collao'
-                  loading='lazy'
-                  priority={false}
-                />
+                <ZoomableImageTrigger src={imageUrl} alt={title}>
+                  <Image
+                    src={imageUrl}
+                    width={800}
+                    height={1000}
+                    className='aspect-[4/5] w-full rounded-2xl object-cover shadow-lg'
+                    alt={title}
+                    loading='lazy'
+                    priority={false}
+                    unoptimized
+                  />
+                </ZoomableImageTrigger>
                 <div className='absolute bottom-4 left-4 right-4 rounded-2xl border border-border/60 bg-background/80 p-4 shadow-sm backdrop-blur dark:bg-background/60'>
-                  <p className='text-sm font-semibold'>Santa Elena, Ecuador</p>
+                  <p className='text-sm font-semibold'>{locationLabel}</p>
                   <p className='text-sm text-muted-foreground'>
-                    Parroquia Colonche • Bambil Collao
+                    {locationSublabel}
                   </p>
                   <Button
                     asChild

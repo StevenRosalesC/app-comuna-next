@@ -1,7 +1,9 @@
 import {
   useReactTable,
   getCoreRowModel,
-  SortingState
+  SortingState,
+  RowSelectionState,
+  OnChangeFn
 } from '@tanstack/react-table';
 import { usePersonsTableColumns } from '../persons-table-columns';
 import { Person } from '@/interfaces/persons';
@@ -12,6 +14,8 @@ interface UsePersonsTableProps {
   data: Person[];
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
+  rowSelection: RowSelectionState;
+  onRowSelectionChange: OnChangeFn<RowSelectionState>;
   onEdit: (person: Person) => void;
   onViewRequirements: (person: Person) => void;
 }
@@ -20,6 +24,8 @@ export function usePersonsTable({
   data,
   sorting,
   onSortingChange,
+  rowSelection,
+  onRowSelectionChange,
   onEdit,
   onViewRequirements
 }: UsePersonsTableProps) {
@@ -36,8 +42,11 @@ export function usePersonsTable({
   const table = useReactTable({
     data,
     columns,
+    getRowId: (row) => row.personId,
     getCoreRowModel: getCoreRowModel(),
-    state: { sorting },
+    enableRowSelection: true,
+    state: { sorting, rowSelection },
+    onRowSelectionChange,
     onSortingChange: (updater) => {
       if (typeof updater === 'function') {
         const newSorting = updater(sorting);

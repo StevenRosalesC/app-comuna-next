@@ -40,6 +40,33 @@ export type MainNavItem = NavItemWithOptionalChildren;
 
 export type SidebarNavItem = NavItemWithChildren;
 
+export interface SiteLeader {
+  memberId?: string;
+  name: string;
+  role: string;
+}
+
+export interface SiteFaq {
+  question: string;
+  answer: string;
+}
+
+export interface SiteSettings {
+  id: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroDescription: string;
+  heroImageUrl: string;
+  heroLocationLabel: string;
+  heroLocationSublabel: string;
+  authoritiesImageUrl: string;
+  leaders: SiteLeader[];
+  faqs?: SiteFaq[];
+  contactEmail: string;
+  contactAddress: string;
+  mapsUrl: string;
+}
+
 export interface PageData {
   totalPersons: number;
   totalMembers: number;
@@ -47,6 +74,7 @@ export interface PageData {
   totalAssociations: number;
   neighborhoodsImages: NeighborhoodsImage[];
   news: News[];
+  siteSettings?: SiteSettings;
 }
 
 export interface NeighborhoodsImage {

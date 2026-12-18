@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { subDays } from 'date-fns';
+import { DateRange } from 'react-day-picker';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import PageContainer from '@/components/layout/page-container';
 import { Heading } from '@/components/ui/heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -16,61 +18,302 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@/components/ui/table';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger
+} from '@/components/ui/collapsible';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DateRangePicker } from '@/components/date-range-picker';
 import { toast } from 'sonner';
 import {
   Plus,
   Search,
-  DollarSign,
-  Heart,
-  PiggyBank,
   Megaphone,
   CheckCircle2,
   Lock,
-  UserCheck,
-  User,
   FileText,
-  Loader2
+  Loader2,
+  ChevronDown,
+  MoreVertical,
+  RefreshCw,
+  X
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { collectionsService } from '@/services/collections';
 import { CreateCollectionDialog } from './create-collection-dialog';
-import { CollectionReasonType } from '@/interfaces/collections';
+import { Collection, CollectionReasonType } from '@/interfaces/collections';
 import { usePermissionsStore } from '@/store/permissionsStore';
 import { ValidModules, ValidActions } from '@/constants/permissions';
+import { useDebounce } from '@/components/dashboard/persons/useDebounce';
+
+function getReasonBadge(reason: CollectionReasonType | string) {
+  switch (reason) {
+    case 'HEALTH':
+      return (
+        <Badge className='border-amber-500/30 bg-amber-500/15 text-[11px] text-amber-700 dark:text-amber-300'>
+          Salud / Enfermedad
+        </Badge>
+      );
+    case 'DEATH':
+      return (
+        <Badge className='border-purple-500/30 bg-purple-500/15 text-[11px] text-purple-700 dark:text-purple-300'>
+          Fallecimiento
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant='outline' className='text-[11px]'>
+          Solidario
+        </Badge>
+      );
+  }
+}
+
+interface CollectionMobileCardProps {
+  collection: Collection;
+  isExporting: boolean;
+  onExportPdf: (collectionId: string, title?: string) => void;
+}
+
+function CollectionMobileCard({
+  collection,
+  isExporting,
+  onExportPdf
+}: CollectionMobileCardProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const isClosed = collection.collectionStatus === 'CLOSED';
+  const createdDate = collection.createdAt
+    ? new Date(collection.createdAt).toLocaleDateString('es-ES', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })
+    : '-';
+
+  return (
+    <Collapsible
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      className='rounded-xl border bg-card p-3.5 shadow-sm'
+    >
+      {/* Essential info + 3-dot menu */}
+      <div className='flex items-start justify-between gap-2'>
+        <div className='min-w-0 flex-1'>
+          <Link
+            href={`/dashboard/collections/${collection.collectionId}`}
+            className='block truncate text-sm font-semibold text-foreground hover:underline'
+          >
+            {collection.title}
+          </Link>
+          <p className='mt-0.5 truncate text-xs text-muted-foreground'>
+            {collection.beneficiaryName}
+          </p>
+        </div>
+
+        <div className='flex shrink-0 items-center gap-1'>
+          {isClosed ? (
+            <Badge
+              variant='secondary'
+              className='gap-1 text-[11px] font-medium text-muted-foreground'
+            >
+              <Lock className='h-3 w-3' />
+              Cerrada
+            </Badge>
+          ) : (
+            <Badge
+              variant='outline'
+              className='gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'
+            >
+              <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+              Activa
+            </Badge>
+          )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                className='h-8 w-8'
+                aria-label='Acciones de la colecta'
+              >
+                <MoreVertical className='h-4 w-4' />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align='end'
+              className='w-48 duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none'
+            >
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/collections/${collection.collectionId}`}>
+                  {!isClosed ? (
+                    <>
+                      <Megaphone className='mr-2 h-4 w-4' />
+                      Abrir mesa
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className='mr-2 h-4 w-4' />
+                      Ver balance
+                    </>
+                  )}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  onExportPdf(collection.collectionId, collection.title)
+                }
+                disabled={isExporting}
+              >
+                <FileText className='mr-2 h-4 w-4' />
+                {isExporting ? 'Descargando PDF...' : 'Descargar Acta PDF'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Collapsible details */}
+      <div className='mt-3 border-t pt-2'>
+        <CollapsibleTrigger asChild>
+          <button
+            type='button'
+            className='flex w-full items-center justify-between text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+          >
+            <span>{isOpen ? 'Ocultar información' : 'Más información'}</span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+                isOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+        </CollapsibleTrigger>
+
+        <CollapsibleContent>
+          <div className='mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-muted/40 p-2.5 text-xs'>
+            <div>
+              <span className='block text-[11px] text-muted-foreground'>
+                Motivo
+              </span>
+              <div className='mt-0.5'>{getReasonBadge(collection.reasonType)}</div>
+            </div>
+            <div>
+              <span className='block text-[11px] text-muted-foreground'>
+                Fecha
+              </span>
+              <span className='font-medium tabular-nums'>{createdDate}</span>
+            </div>
+            <div>
+              <span className='block text-[11px] text-muted-foreground'>
+                Cuota base
+              </span>
+              <span className='font-medium tabular-nums'>
+                ${Number(collection.baseAmount || 5).toFixed(2)}
+              </span>
+            </div>
+            <div>
+              <span className='block text-[11px] text-muted-foreground'>
+                Retención
+              </span>
+              <span className='font-medium tabular-nums'>
+                {collection.fundRetentionPercentage || 10}%
+              </span>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
+  );
+}
 
 export function CollectionsView() {
   const { permissions } = usePermissionsStore();
-  const canCreate = permissions?.[ValidModules.COLLECTIONS]?.includes(
-    ValidActions.CREATE_COLLECTION
-  ) ?? true;
+  const canCreate =
+    permissions?.[ValidModules.COLLECTIONS]?.includes(
+      ValidActions.CREATE_COLLECTION
+    ) ?? true;
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 300);
   const [selectedReason, setSelectedReason] = useState<string>('ALL');
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
+    from: subDays(new Date(), 30),
+    to: new Date()
+  }));
+  const [pageIndex, setPageIndex] = useState(0);
+  const pageSize = 10;
+
   const [isExportingGeneralPdf, setIsExportingGeneralPdf] = useState(false);
   const [exportingCardId, setExportingCardId] = useState<string | null>(null);
 
-  // Fetch collections
+  useEffect(() => {
+    setPageIndex(0);
+  }, [debouncedSearch, activeTab, selectedReason, dateRange]);
+
+  const startDateParam = dateRange?.from
+    ? dateRange.from.toISOString().split('T')[0]
+    : undefined;
+  const endDateParam = dateRange?.to
+    ? dateRange.to.toISOString().split('T')[0]
+    : startDateParam;
+
   const {
     data: collectionsData,
     isLoading,
+    isFetching,
     refetch
   } = useQuery({
-    queryKey: ['collections-list'],
-    queryFn: () => collectionsService.getCollections({ limit: 100 })
+    queryKey: [
+      'collections-list',
+      {
+        pageIndex,
+        pageSize,
+        search: debouncedSearch,
+        activeTab,
+        selectedReason,
+        startDateParam,
+        endDateParam
+      }
+    ],
+    queryFn: () =>
+      collectionsService.getCollections({
+        limit: pageSize,
+        offset: pageIndex * pageSize,
+        search: debouncedSearch || undefined,
+        collectionStatus: activeTab !== 'ALL' ? activeTab : undefined,
+        reasonType: selectedReason !== 'ALL' ? selectedReason : undefined,
+        startDate: startDateParam,
+        endDate: endDateParam
+      }),
+    placeholderData: keepPreviousData
   });
 
   const collections = collectionsData?.data || [];
+  const totalCount = collectionsData?.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
 
-  // General PDF Report Download
   const handleExportGeneralPdf = async () => {
     setIsExportingGeneralPdf(true);
     try {
       await collectionsService.downloadCollectionsGeneralReportPdf();
-      toast.success('¡Informe General Consolidado PDF descargado! 📄');
+      toast.success('Informe General Consolidado PDF descargado');
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message ||
@@ -82,12 +325,11 @@ export function CollectionsView() {
     }
   };
 
-  // Specific Collection PDF Report Download
   const handleExportCardPdf = async (collectionId: string, title?: string) => {
     setExportingCardId(collectionId);
     try {
       await collectionsService.downloadCollectionReportPdf(collectionId, title);
-      toast.success(`¡Informe PDF de "${title || 'Colecta'}" descargado! 📄`);
+      toast.success(`Informe PDF de "${title || 'Colecta'}" descargado`);
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message ||
@@ -99,236 +341,95 @@ export function CollectionsView() {
     }
   };
 
-  // Filter collections
-  const filteredCollections = useMemo(() => {
-    return collections.filter((c) => {
-      // Tab filter
-      if (activeTab === 'ACTIVE' && c.collectionStatus !== 'ACTIVE') return false;
-      if (activeTab === 'CLOSED' && c.collectionStatus !== 'CLOSED') return false;
-
-      // Reason filter
-      if (selectedReason !== 'ALL' && c.reasonType !== selectedReason) return false;
-
-      // Search
-      if (searchTerm.trim()) {
-        const query = searchTerm.toLowerCase();
-        const titleMatch = c.title?.toLowerCase().includes(query);
-        const nameMatch = c.beneficiaryName?.toLowerCase().includes(query);
-        const notesMatch = c.notes?.toLowerCase().includes(query);
-        if (!titleMatch && !nameMatch && !notesMatch) return false;
-      }
-
-      return true;
-    });
-  }, [collections, activeTab, selectedReason, searchTerm]);
-
-  // Financial KPI totals
-  const stats = useMemo(() => {
-    const totalActive = collections.filter((c) => c.collectionStatus === 'ACTIVE').length;
-    const totalCollected = collections.reduce(
-      (acc, c) => acc + Number(c.summary?.totalCollected || 0),
-      0
-    );
-    const totalRetained = collections.reduce(
-      (acc, c) =>
-        acc +
-        Number(
-          c.summary?.retainedForFund ||
-            (Number(c.summary?.totalCollected || 0) * (c.fundRetentionPercentage || 10)) / 100
-        ),
-      0
-    );
-    const totalBeneficiaries = collections.length;
-
-    return {
-      totalActive,
-      totalCollected,
-      totalRetained,
-      totalBeneficiaries
-    };
-  }, [collections]);
-
-  const getReasonBadge = (reason: CollectionReasonType | string) => {
-    switch (reason) {
-      case 'HEALTH':
-        return (
-          <Badge className='bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px]'>
-            Salud / Enfermedad
-          </Badge>
-        );
-      case 'DEATH':
-        return (
-          <Badge className='bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 text-[11px]'>
-            Fallecimiento
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant='outline' className='text-[11px]'>
-            Solidario
-          </Badge>
-        );
-    }
-  };
-
   return (
     <PageContainer scrollable>
-      <div className='space-y-6 pb-12'>
+      <div className='space-y-4 pb-12 sm:space-y-5'>
         {/* Header */}
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <Heading
             title='Colectas Solidarias'
-            description='Módulo para gestión de colectas, mesa de recaudación en vivo, locución y liquidación hacia fondos comunales.'
+            description='Gestión de colectas, mesa de recaudación en vivo y liquidación hacia fondos comunales.'
           />
-          <div className='flex items-center gap-2.5 flex-wrap'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className='h-9 text-xs text-muted-foreground hover:text-foreground'
+            >
+              <RefreshCw
+                className={`mr-1.5 h-3.5 w-3.5 ${
+                  isFetching ? 'animate-spin' : ''
+                }`}
+              />
+              <span className='hidden sm:inline'>Actualizar</span>
+            </Button>
+
             <Button
               variant='outline'
+              size='sm'
               onClick={handleExportGeneralPdf}
               disabled={isExportingGeneralPdf}
-              className='shadow-xs border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 font-semibold text-xs sm:text-sm'
+              className='h-9 text-xs'
             >
               {isExportingGeneralPdf ? (
-                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
               ) : (
-                <FileText className='mr-2 h-4 w-4' />
+                <FileText className='mr-1.5 h-3.5 w-3.5' />
               )}
               Informe General PDF
             </Button>
 
             {canCreate && (
               <Button
+                size='sm'
                 onClick={() => setCreateDialogOpen(true)}
-                className='shadow-sm text-xs sm:text-sm'
+                className='h-9 text-xs'
               >
-                <Plus className='mr-2 h-4 w-4' />
+                <Plus className='mr-1.5 h-3.5 w-3.5' />
                 Nueva Colecta
               </Button>
             )}
           </div>
         </div>
 
-        {/* Financial KPI Summary Cards */}
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          {/* Card 1 */}
-          <Card className='shadow-xs border-emerald-500/20 bg-emerald-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Colectas Activas
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'>
-                <Megaphone className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-emerald-600 dark:text-emerald-400'>
-                {stats.totalActive}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                En proceso de recaudación
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Card 2 */}
-          <Card className='shadow-xs border-blue-500/20 bg-blue-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Total Recaudado
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400'>
-                <DollarSign className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-blue-600 dark:text-blue-400'>
-                ${stats.totalCollected.toFixed(2)}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Acumulado histórico
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Card 3 */}
-          <Card className='shadow-xs border-purple-500/20 bg-purple-500/5'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Retención Fondos
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400'>
-                <PiggyBank className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-purple-600 dark:text-purple-400'>
-                ${stats.totalRetained.toFixed(2)}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Transferido a fondos comunales
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Card 4 */}
-          <Card className='shadow-xs'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
-                Familias Apoyadas
-              </CardTitle>
-              <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-                <Heart className='h-4 w-4' />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-black text-foreground'>
-                {stats.totalBeneficiaries}
-              </div>
-              <p className='text-[11px] text-muted-foreground mt-1'>
-                Beneficiarios directos e indirectos
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Filter Bar & Tabs */}
-        <div className='rounded-2xl border bg-card p-4 space-y-4 shadow-xs'>
-          <div className='flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3'>
-            {/* Tabs */}
+        {/* Filters Toolbar */}
+        <div className='space-y-3 rounded-xl border bg-card p-3.5 sm:p-4'>
+          <div className='flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between'>
+            {/* Status Tabs */}
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
-              className='w-full sm:w-auto'
+              className='w-full lg:w-auto'
             >
-              <TabsList className='grid grid-cols-3 w-full sm:w-auto'>
+              <TabsList className='grid w-full grid-cols-3 lg:w-auto'>
                 <TabsTrigger value='ALL' className='text-xs'>
-                  Todas ({collections.length})
+                  Todas
                 </TabsTrigger>
                 <TabsTrigger value='ACTIVE' className='text-xs'>
-                  Activas ({stats.totalActive})
+                  Activas
                 </TabsTrigger>
                 <TabsTrigger value='CLOSED' className='text-xs'>
-                  Cerradas ({collections.length - stats.totalActive})
+                  Cerradas
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
-            {/* Filter controls */}
-            <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 sm:justify-end'>
-              <div className='relative w-full sm:w-64'>
-                <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground' />
+            {/* Search, Reason & Date Range */}
+            <div className='flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end'>
+              <div className='relative w-full sm:w-56'>
+                <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
                 <Input
-                  placeholder='Buscar por título, beneficiario...'
+                  placeholder='Buscar colecta o beneficiario...'
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className='pl-9 h-9 text-xs rounded-xl'
+                  className='h-9 pl-9 text-xs'
                 />
               </div>
 
-              <Select
-                value={selectedReason}
-                onValueChange={setSelectedReason}
-              >
-                <SelectTrigger className='w-full sm:w-48 h-9 text-xs rounded-xl'>
+              <Select value={selectedReason} onValueChange={setSelectedReason}>
+                <SelectTrigger className='h-9 w-full text-xs sm:w-44'>
                   <SelectValue placeholder='Motivo' />
                 </SelectTrigger>
                 <SelectContent>
@@ -338,187 +439,248 @@ export function CollectionsView() {
                   <SelectItem value='OTHER'>Otros motivos</SelectItem>
                 </SelectContent>
               </Select>
+
+              <div className='flex w-full items-center gap-1.5 sm:w-auto'>
+                <DateRangePicker
+                  date={dateRange}
+                  onDateChange={setDateRange}
+                  className='flex-1 sm:flex-initial'
+                />
+                {dateRange && (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    className='h-9 w-9 shrink-0'
+                    title='Limpiar filtro de fechas'
+                    aria-label='Limpiar filtro de fechas'
+                    onClick={() => setDateRange(undefined)}
+                  >
+                    <X className='h-4 w-4' />
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Collection Cards Grid */}
-        {isLoading ? (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className='p-5 space-y-4 rounded-2xl'>
-                <Skeleton className='h-6 w-3/4' />
-                <Skeleton className='h-4 w-1/2' />
-                <Skeleton className='h-20 w-full rounded-xl' />
-                <Skeleton className='h-9 w-full rounded-xl' />
-              </Card>
+        {/* Content: Mobile Cards + Desktop Table */}
+        {isLoading && !collectionsData ? (
+          <div className='space-y-2.5'>
+            {[1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className='h-20 w-full rounded-xl' />
             ))}
           </div>
-        ) : filteredCollections.length === 0 ? (
-          <div className='rounded-2xl border bg-card p-12 text-center text-muted-foreground space-y-3 shadow-xs'>
-            <Megaphone className='mx-auto h-12 w-12 text-muted-foreground/30' />
-            <h3 className='font-semibold text-foreground text-base'>
+        ) : collections.length === 0 ? (
+          <div className='space-y-3 rounded-xl border border-dashed bg-muted/15 p-10 text-center text-muted-foreground'>
+            <div className='mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/60'>
+              <Megaphone className='h-6 w-6 opacity-70' />
+            </div>
+            <h3 className='text-sm font-semibold text-foreground sm:text-base'>
               No se encontraron colectas
             </h3>
-            <p className='text-xs max-w-sm mx-auto'>
-              No hay registros que coincidan con los filtros de búsqueda seleccionados.
+            <p className='mx-auto max-w-sm text-xs'>
+              No hay registros en el rango de fechas o filtros seleccionados.
             </p>
-            {canCreate && (
-              <Button
-                variant='outline'
-                size='sm'
-                onClick={() => setCreateDialogOpen(true)}
-                className='mt-2'
-              >
-                <Plus className='mr-1.5 h-3.5 w-3.5' />
-                Crear Primera Colecta
-              </Button>
-            )}
+            <div className='flex flex-wrap items-center justify-center gap-2 pt-1'>
+              {dateRange && (
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setDateRange(undefined)}
+                >
+                  Ver todas las fechas
+                </Button>
+              )}
+              {canCreate && (
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => setCreateDialogOpen(true)}
+                >
+                  <Plus className='mr-1.5 h-3.5 w-3.5' />
+                  Nueva colecta
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
-            {filteredCollections.map((c) => {
-              const isClosed = c.collectionStatus === 'CLOSED';
-              const totalCollected = Number(c.summary?.totalCollected || 0);
-              const totalExpected = Number(c.summary?.totalExpected || 1);
-              const progressPercentage = Math.min(
-                100,
-                Math.round((totalCollected / (totalExpected || 1)) * 100)
-              );
-              const isExportingThis = exportingCardId === c.collectionId;
-
-              return (
-                <Card
+          <>
+            {/* Mobile Cards */}
+            <div className='space-y-2.5 md:hidden'>
+              {collections.map((c) => (
+                <CollectionMobileCard
                   key={c.collectionId}
-                  className={`rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col ${
-                    isClosed
-                      ? 'border-slate-300 dark:border-slate-800 bg-card/60'
-                      : 'border-emerald-500/30 bg-card'
-                  }`}
-                >
-                  <CardHeader className='p-5 pb-3 space-y-2.5'>
-                    <div className='flex items-center justify-between gap-2'>
-                      {getReasonBadge(c.reasonType)}
-                      {isClosed ? (
-                        <Badge variant='secondary' className='text-[10px] text-muted-foreground gap-1'>
-                          <Lock className='h-3 w-3' />
-                          Cerrada
-                        </Badge>
-                      ) : (
-                        <Badge className='bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] animate-pulse'>
-                          Activa 📢
-                        </Badge>
-                      )}
-                    </div>
+                  collection={c}
+                  isExporting={exportingCardId === c.collectionId}
+                  onExportPdf={handleExportCardPdf}
+                />
+              ))}
+            </div>
 
-                    <div>
-                      <CardTitle className='text-base font-bold text-foreground line-clamp-1'>
-                        {c.title}
-                      </CardTitle>
-                      <CardDescription className='text-xs mt-1 flex items-center gap-1 text-muted-foreground'>
-                        {c.beneficiaryMemberId ? (
-                          <UserCheck className='h-3.5 w-3.5 text-primary shrink-0' />
-                        ) : (
-                          <User className='h-3.5 w-3.5 text-muted-foreground shrink-0' />
-                        )}
-                        <span className='truncate font-medium text-foreground'>
-                          {c.beneficiaryName}
-                        </span>
-                        {c.beneficiaryRelation && (
-                          <span className='truncate text-[11px]'>
-                            ({c.beneficiaryRelation})
+            {/* Desktop Table */}
+            <div className='hidden overflow-x-auto rounded-xl border bg-card md:block'>
+              <Table>
+                <TableHeader>
+                  <TableRow className='bg-muted/30 hover:bg-muted/30'>
+                    <TableHead>Colecta</TableHead>
+                    <TableHead>Motivo</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className='text-right'>Cuota / Ret.</TableHead>
+                    <TableHead className='text-right'>Fecha</TableHead>
+                    <TableHead className='text-right'>Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {collections.map((c) => {
+                    const isClosed = c.collectionStatus === 'CLOSED';
+                    const isExportingThis = exportingCardId === c.collectionId;
+                    const createdDate = c.createdAt
+                      ? new Date(c.createdAt).toLocaleDateString('es-ES', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric'
+                        })
+                      : '-';
+
+                    return (
+                      <TableRow key={c.collectionId}>
+                        <TableCell className='max-w-[280px]'>
+                          <div className='min-w-0'>
+                            <Link
+                              href={`/dashboard/collections/${c.collectionId}`}
+                              className='block truncate font-semibold text-foreground hover:underline'
+                            >
+                              {c.title}
+                            </Link>
+                            <p className='truncate text-xs text-muted-foreground'>
+                              {c.beneficiaryName}
+                              {c.beneficiaryRelation
+                                ? ` (${c.beneficiaryRelation})`
+                                : ''}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell>{getReasonBadge(c.reasonType)}</TableCell>
+                        <TableCell>
+                          {isClosed ? (
+                            <Badge
+                              variant='secondary'
+                              className='gap-1 text-[11px] font-medium text-muted-foreground'
+                            >
+                              <Lock className='h-3 w-3' />
+                              Cerrada
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant='outline'
+                              className='gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'
+                            >
+                              <span className='h-1.5 w-1.5 rounded-full bg-emerald-500' />
+                              Activa
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className='text-right tabular-nums'>
+                          <span className='font-medium'>
+                            ${Number(c.baseAmount || 5).toFixed(2)}
                           </span>
-                        )}
-                      </CardDescription>
-                    </div>
-                  </CardHeader>
+                          <span className='ml-1.5 text-xs text-muted-foreground'>
+                            ({c.fundRetentionPercentage || 10}%)
+                          </span>
+                        </TableCell>
+                        <TableCell className='text-right text-xs text-muted-foreground tabular-nums'>
+                          {createdDate}
+                        </TableCell>
+                        <TableCell className='text-right'>
+                          <div className='flex items-center justify-end gap-1.5'>
+                            <Button
+                              asChild
+                              variant={isClosed ? 'outline' : 'default'}
+                              size='sm'
+                              className='h-8 text-xs font-medium'
+                            >
+                              <Link
+                                href={`/dashboard/collections/${c.collectionId}`}
+                              >
+                                {!isClosed ? (
+                                  <>
+                                    <Megaphone className='mr-1.5 h-3.5 w-3.5' />
+                                    Abrir mesa
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className='mr-1.5 h-3.5 w-3.5' />
+                                    Ver balance
+                                  </>
+                                )}
+                              </Link>
+                            </Button>
 
-                  <CardContent className='p-5 pt-0 space-y-4 text-xs flex-1'>
-                    {/* Financial Progress */}
-                    <div className='rounded-xl border bg-muted/20 p-3 space-y-2'>
-                      <div className='flex items-center justify-between font-medium'>
-                        <span className='text-muted-foreground'>Recaudado:</span>
-                        <span className='text-sm font-bold text-foreground'>
-                          ${totalCollected.toFixed(2)}
-                        </span>
-                      </div>
-
-                      <Progress value={progressPercentage} className='h-2' />
-
-                      <div className='flex items-center justify-between text-[11px] text-muted-foreground'>
-                        <span>Cuota base: ${Number(c.baseAmount || 5).toFixed(2)}</span>
-                        <span>Fondo Común: {c.fundRetentionPercentage || 10}%</span>
-                      </div>
-                    </div>
-
-                    {/* Operational counter badges */}
-                    {c.summary && (
-                      <div className='grid grid-cols-3 gap-1 text-center text-[10px] text-muted-foreground pt-1'>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-amber-600 dark:text-amber-400'>
-                            {c.summary.countPending || 0}
+                            <Button
+                              variant='outline'
+                              size='icon'
+                              title='Descargar Informe PDF Oficial'
+                              aria-label='Descargar Informe PDF Oficial'
+                              onClick={() =>
+                                handleExportCardPdf(c.collectionId, c.title)
+                              }
+                              disabled={isExportingThis}
+                              className='h-8 w-8'
+                            >
+                              {isExportingThis ? (
+                                <Loader2 className='h-4 w-4 animate-spin' />
+                              ) : (
+                                <FileText className='h-4 w-4' />
+                              )}
+                            </Button>
                           </div>
-                          <span>Pendientes</span>
-                        </div>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-emerald-600 dark:text-emerald-400'>
-                            {c.summary.countPaid || 0}
-                          </div>
-                          <span>Pagados</span>
-                        </div>
-                        <div className='rounded-lg bg-muted/40 p-1.5'>
-                          <div className='font-bold text-blue-600 dark:text-blue-400'>
-                            {c.summary.countAnnounced || 0}
-                          </div>
-                          <span>Anunciados</span>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
 
-                  <div className='p-4 pt-0 border-t bg-muted/10 flex items-center gap-2'>
-                    <Button
-                      asChild
-                      className={`flex-1 text-xs font-semibold h-9 ${
-                        !isClosed
-                          ? 'bg-primary hover:bg-primary/90 text-primary-foreground'
-                          : 'variant-outline'
-                      }`}
-                    >
-                      <Link href={`/dashboard/collections/${c.collectionId}`}>
-                        {!isClosed ? (
-                          <>
-                            <Megaphone className='mr-1.5 h-3.5 w-3.5' />
-                            Abrir Mesa 📢
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 className='mr-1.5 h-3.5 w-3.5' />
-                            Ver Balance 📊
-                          </>
-                        )}
-                      </Link>
-                    </Button>
-
-                    <Button
-                      variant='outline'
-                      size='icon'
-                      title='Descargar Informe PDF Oficial'
-                      onClick={() => handleExportCardPdf(c.collectionId, c.title)}
-                      disabled={isExportingThis}
-                      className='h-9 w-9 shrink-0 border-blue-500/30 text-blue-600 hover:bg-blue-500/10'
-                    >
-                      {isExportingThis ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : (
-                        <FileText className='h-4 w-4' />
-                      )}
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
+            {/* Pagination */}
+            <div className='flex flex-col items-center justify-between gap-2 text-xs text-muted-foreground sm:flex-row'>
+              <span className='tabular-nums'>
+                Mostrando {pageIndex * pageSize + 1}–
+                {Math.min((pageIndex + 1) * pageSize, totalCount)} de{' '}
+                {totalCount}
+              </span>
+              {pageCount > 1 && (
+                <div className='flex items-center gap-2'>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 px-3 text-xs'
+                    onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+                    disabled={pageIndex === 0 || isFetching}
+                  >
+                    Anterior
+                  </Button>
+                  <span className='min-w-[90px] text-center font-medium text-foreground tabular-nums'>
+                    Página {pageIndex + 1} de {pageCount}
+                  </span>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 px-3 text-xs'
+                    onClick={() =>
+                      setPageIndex((p) => Math.min(pageCount - 1, p + 1))
+                    }
+                    disabled={pageIndex >= pageCount - 1 || isFetching}
+                  >
+                    Siguiente
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
         )}
 
         {/* Create Dialog */}

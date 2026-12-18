@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Filter, RefreshCw } from 'lucide-react';
+import { CalendarIcon, RefreshCw, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -39,7 +38,6 @@ export function DateRangeFilter({ onDateRangeChange, className }: DateRangeFilte
     });
     setQuickDays(null);
 
-    // Set initial date range
     const dateRange = `${format(startOfYear, 'yyyy-MM-dd')},${format(endOfYear, 'yyyy-MM-dd')}`;
     onDateRangeChange(dateRange);
   }, [onDateRangeChange]);
@@ -94,98 +92,89 @@ export function DateRangeFilter({ onDateRangeChange, className }: DateRangeFilte
   };
 
   return (
-    <Card className={cn("w-full", className)}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium flex items-center space-x-2">
-            <Filter className="h-4 w-4" />
-            <span>Filtrar por rango de fechas</span>
-          </CardTitle>
+    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+      {/* Quick range pills */}
+      <div className='inline-flex items-center rounded-lg border bg-muted/40 p-0.5'>
+        {[7, 30, 90].map((days) => (
           <Button
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            variant="outline"
-            size="sm"
-            className="flex items-center space-x-2"
+            key={days}
+            type='button'
+            variant={quickDays === days ? 'secondary' : 'ghost'}
+            size='sm'
+            onClick={() => handleQuickFilter(days)}
+            className={cn(
+              'h-7 px-2.5 text-xs tabular-nums',
+              quickDays === days && 'bg-background shadow-xs font-medium'
+            )}
           >
-            <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span className="text-xs">{isRefreshing ? 'Actualizando...' : 'Actualizar'}</span>
+            {days}d
           </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center space-x-2">
-          <Popover open={isOpen} onOpenChange={setIsOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-start text-left font-normal",
-                  !date?.from && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {date?.from ? (
-                  date.to ? (
-                    <>
-                      {format(date.from, "dd MMM, y", { locale: es })} -{" "}
-                      {format(date.to, "dd MMM, y", { locale: es })}
-                    </>
-                  ) : (
-                    format(date.from, "dd MMM, y", { locale: es })
-                  )
-                ) : (
-                  <span>Selecciona un rango de fechas</span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="range"
-                defaultMonth={date?.from}
-                selected={date}
-                onSelect={handleDateChange}
-                numberOfMonths={2}
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
+        ))}
+      </div>
 
-        <div className="flex flex-wrap gap-2">
+      {/* Date Range Popover */}
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
           <Button
-            variant={quickDays === 7 ? "default" : "outline"}
-            size="sm"
-            onClick={() => handleQuickFilter(7)}
-            className="text-xs"
+            variant='outline'
+            size='sm'
+            className={cn(
+              'h-8 justify-start text-left font-normal text-xs flex-1 sm:flex-none sm:min-w-[210px]',
+              !date?.from && 'text-muted-foreground'
+            )}
           >
-            Últimos 7 días
+            <CalendarIcon className='mr-2 h-3.5 w-3.5 shrink-0' />
+            {date?.from ? (
+              date.to ? (
+                <span className='truncate tabular-nums'>
+                  {format(date.from, 'dd MMM, y', { locale: es })} -{' '}
+                  {format(date.to, 'dd MMM, y', { locale: es })}
+                </span>
+              ) : (
+                <span className='truncate tabular-nums'>
+                  {format(date.from, 'dd MMM, y', { locale: es })}
+                </span>
+              )
+            ) : (
+              <span>Todo el historial</span>
+            )}
           </Button>
-          <Button
-            variant={quickDays === 30 ? "default" : "outline"}
-            size="sm"
-            onClick={() => handleQuickFilter(30)}
-            className="text-xs"
-          >
-            Últimos 30 días
-          </Button>
-          <Button
-            variant={quickDays === 90 ? "default" : "outline"}
-            size="sm"
-            onClick={() => handleQuickFilter(90)}
-            className="text-xs"
-          >
-            Últimos 90 días
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={clearFilter}
-            className="text-xs"
-          >
-            Limpiar
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </PopoverTrigger>
+        <PopoverContent className='w-auto p-0' align='end'>
+          <Calendar
+            mode='range'
+            defaultMonth={date?.from}
+            selected={date}
+            onSelect={handleDateChange}
+            numberOfMonths={1}
+          />
+        </PopoverContent>
+      </Popover>
+
+      {date?.from && (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon'
+          onClick={clearFilter}
+          title='Limpiar filtro de fechas'
+          className='h-8 w-8 text-muted-foreground shrink-0'
+        >
+          <X className='h-3.5 w-3.5' />
+        </Button>
+      )}
+
+      <Button
+        type='button'
+        onClick={handleRefresh}
+        disabled={isRefreshing}
+        variant='outline'
+        size='icon'
+        title='Actualizar métricas'
+        className='h-8 w-8 shrink-0'
+      >
+        <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+      </Button>
+    </div>
   );
 } 

@@ -62,22 +62,22 @@ export const Pagination = ({
   };
 
   return (
-    <div className="flex items-center justify-between space-x-2 py-4">
-      <div className="flex items-center space-x-2">
-        <p className="text-sm text-muted-foreground">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between py-2">
+      <div className="text-center sm:text-left">
+        <p className="text-xs sm:text-sm text-muted-foreground tabular-nums">
           Mostrando {startRecord} a {endRecord} de {totalCount.toLocaleString()} resultados
         </p>
       </div>
 
-      <div className="flex items-center space-x-2">
-        <div className="flex items-center space-x-2">
-          <p className="text-sm text-muted-foreground">Filas por página:</p>
+      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+        <div className="flex items-center gap-2">
+          <p className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Filas:</p>
           <Select
             value={pageSize.toString()}
             onValueChange={(value) => onPageSizeChange(parseInt(value))}
             disabled={disabled}
           >
-            <SelectTrigger className="w-20">
+            <SelectTrigger className="w-18 h-8 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -89,12 +89,13 @@ export const Pagination = ({
           </Select>
         </div>
 
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="sm"
             onClick={() => onPageChange(1)}
             disabled={currentPage === 1 || disabled}
+            className="h-8 w-8 p-0"
           >
             <ChevronsLeft className="h-4 w-4" />
           </Button>
@@ -104,33 +105,41 @@ export const Pagination = ({
             size="sm"
             onClick={() => onPageChange(currentPage - 1)}
             disabled={currentPage === 1 || disabled}
+            className="h-8 w-8 p-0"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
-          {getPageNumbers().map((page, index) => (
-            <div key={index}>
-              {page === '...' ? (
-                <span className="px-2 py-1 text-sm text-muted-foreground">...</span>
-              ) : (
-                <Button
-                  variant={currentPage === page ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => onPageChange(page as number)}
-                  disabled={disabled}
-                  className="w-8 h-8"
-                >
-                  {page}
-                </Button>
-              )}
-            </div>
-          ))}
+          <span className="px-2 text-xs text-muted-foreground tabular-nums sm:hidden">
+            {currentPage} / {totalPages}
+          </span>
+
+          <div className="hidden sm:flex items-center gap-1">
+            {getPageNumbers().map((page, index) => (
+              <div key={index}>
+                {page === '...' ? (
+                  <span className="px-2 py-1 text-sm text-muted-foreground">...</span>
+                ) : (
+                  <Button
+                    variant={currentPage === page ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => onPageChange(page as number)}
+                    disabled={disabled}
+                    className="w-8 h-8 tabular-nums"
+                  >
+                    {page}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
 
           <Button
             variant="outline"
             size="sm"
             onClick={() => onPageChange(currentPage + 1)}
             disabled={currentPage === totalPages || disabled}
+            className="h-8 w-8 p-0"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -140,6 +149,7 @@ export const Pagination = ({
             size="sm"
             onClick={() => onPageChange(totalPages)}
             disabled={currentPage === totalPages || disabled}
+            className="h-8 w-8 p-0"
           >
             <ChevronsRight className="h-4 w-4" />
           </Button>

@@ -40,18 +40,36 @@ export const DataTableSkeleton = () => {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
+      <CardHeader className="px-4 sm:px-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>
             <Skeleton className="h-6 w-48" />
           </CardTitle>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-10 w-64" />
-          </div>
+          <Skeleton className="h-9 w-full sm:w-72" />
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
+      <CardContent className="px-4 sm:px-6">
+        {/* Mobile Card Skeletons */}
+        <div className="space-y-3 md:hidden">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="rounded-xl border bg-card p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1.5 flex-1">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
+                <Skeleton className="h-8 w-8 rounded" />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-5 w-24 rounded-full" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table Skeleton */}
+        <div className="hidden md:block overflow-x-auto rounded-xl border">
           <Table>
             <TableHeader>
               <TableRow>

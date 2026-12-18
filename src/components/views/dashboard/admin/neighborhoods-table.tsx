@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -13,26 +13,25 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@/components/ui/table';
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { Icons } from '@/components/icons';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { neighborhoodsService, Neighborhood, CreateNeighborhoodDto, UpdateNeighborhoodDto } from '@/services/neighborhoods';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
+import { ResponsiveDataTable } from '@/components/ui/table/responsive-data-table';
 import { useDebounce } from '@/hooks/use-debounce';
 import { AxiosError } from 'axios';
 import { Badge } from '@/components/ui/badge';
-import { RotateCw, Plus, MapPin, Loader2, Save, Sparkles, Building2, Users, Pencil, Trash2 } from 'lucide-react';
+import { RotateCw, Plus, MapPin, Loader2, Save, Users, Pencil, Trash2, ImagePlus, Images, MoreVertical } from 'lucide-react';
 import { usePermissionsStore } from '@/store/permissionsStore';
 import { ValidActions, ValidModules } from '@/constants/permissions';
 import { AlertModal } from '@/components/modal/alert-modal';
@@ -76,6 +75,9 @@ export default function NeighborhoodsTable() {
   const [editNeighborhood, setEditNeighborhood] = useState<Neighborhood | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteNeighborhood, setDeleteNeighborhood] = useState<Neighborhood | null>(null);
+  const [galleryNeighborhood, setGalleryNeighborhood] = useState<Neighborhood | null>(null);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const form = useForm<FormValue>({
     resolver: zodResolver(formSchema),
@@ -95,7 +97,8 @@ export default function NeighborhoodsTable() {
         search: debouncedSearch,
         orderBy: 'neighborhoodName',
         order: 'asc'
-      })
+      }),
+    placeholderData: keepPreviousData
   });
 
   const neighborhoods = useMemo(() => data?.neighborhoods ?? [], [data]);
@@ -225,155 +228,215 @@ export default function NeighborhoodsTable() {
         />
       </div>
 
-      <div className='rounded-md border'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre del Barrio</TableHead>
-              <TableHead>Personas Registradas</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <div className='h-4 w-32 animate-pulse rounded bg-muted'></div>
-                  </TableCell>
-                  <TableCell>
-                    <div className='h-4 w-16 animate-pulse rounded bg-muted'></div>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <div className='flex justify-end gap-2'>
-                      <div className='h-8 w-8 animate-pulse rounded bg-muted'></div>
-                      <div className='h-8 w-8 animate-pulse rounded bg-muted'></div>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : neighborhoods.length > 0 ? (
-              neighborhoods.map((neighborhood) => (
-                <TableRow key={neighborhood.neighborhoodId}>
-                  <TableCell className='font-medium'>
-                    {neighborhood.neighborhoodName}
-                  </TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    <div className='flex items-center gap-1.5'>
-                      <Users className='h-3.5 w-3.5 text-muted-foreground' />
-                      <span>{neighborhood._count?.persons || 0} personas</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <div className='flex justify-end gap-2'>
-                      {canUpdateNeighborhood && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                onClick={() => openModal(neighborhood)}
-                              >
-                                <Pencil className='h-4 w-4' />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Editar barrio</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                      {canDeleteNeighborhood && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant='ghost'
-                                size='icon'
-                                onClick={() => handleDelete(neighborhood)}
-                              >
-                                <Trash2 className='h-4 w-4 text-destructive' />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Eliminar barrio</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={3} className='py-8 text-center text-muted-foreground'>
-                  No se encontraron barrios
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <ResponsiveDataTable<Neighborhood>
+        data={neighborhoods}
+        getRowKey={(neighborhood) => neighborhood.neighborhoodId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No se encontraron barrios'
+        columns={[
+          {
+            id: 'name',
+            header: 'Nombre del Barrio',
+            cellClassName: 'font-medium',
+            cell: (neighborhood) => neighborhood.neighborhoodName
+          },
+          {
+            id: 'persons',
+            header: 'Personas Registradas',
+            cellClassName: 'text-muted-foreground',
+            cell: (neighborhood) => (
+              <div className='flex items-center gap-1.5'>
+                <Users className='h-3.5 w-3.5 text-muted-foreground' />
+                <span>{neighborhood._count?.persons || 0} personas</span>
+              </div>
+            )
+          },
+          {
+            id: 'photos',
+            header: 'Fotos',
+            cell: (neighborhood) => (
+              <Badge variant='secondary' className='tabular-nums text-xs'>
+                {neighborhood.images?.length ?? 0} fotos
+              </Badge>
+            )
+          },
+          {
+            id: 'actions',
+            header: 'Acciones',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            cell: (neighborhood) => (
+              <div className='flex justify-end gap-2'>
+                {canUpdateNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => setGalleryNeighborhood(neighborhood)}
+                        >
+                          <Images className='h-4 w-4' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Galería de imágenes</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                {canUpdateNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => openModal(neighborhood)}
+                        >
+                          <Pencil className='h-4 w-4' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Editar barrio</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                {canDeleteNeighborhood && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => handleDelete(neighborhood)}
+                        >
+                          <Trash2 className='h-4 w-4 text-destructive' />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Eliminar barrio</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
+            )
+          }
+        ]}
+        renderMobileSkeleton={(i) => (
+          <div key={i} className='rounded-xl border bg-card p-4 space-y-2'>
+            <Skeleton className='h-4 w-36' />
+            <div className='flex gap-2'>
+              <Skeleton className='h-4 w-24' />
+              <Skeleton className='h-5 w-16 rounded-full' />
+            </div>
+          </div>
+        )}
+        renderDesktopSkeletonRow={(i) => (
+          <tr key={i} className='border-b'>
+            <td className='p-2'><div className='h-4 w-32 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2'><div className='h-4 w-16 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2'><div className='h-4 w-12 animate-pulse rounded bg-muted' /></td>
+            <td className='p-2 text-right'>
+              <div className='flex justify-end gap-2'>
+                <div className='h-8 w-8 animate-pulse rounded bg-muted' />
+                <div className='h-8 w-8 animate-pulse rounded bg-muted' />
+              </div>
+            </td>
+          </tr>
+        )}
+        renderMobileCard={(neighborhood) => (
+          <div
+            key={neighborhood.neighborhoodId}
+            className='rounded-xl border bg-card p-4'
+          >
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-semibold text-sm text-foreground break-words'>
+                  {neighborhood.neighborhoodName}
+                </p>
+                <div className='mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
+                  <span className='inline-flex items-center gap-1 tabular-nums'>
+                    <Users className='h-3.5 w-3.5' />
+                    {neighborhood._count?.persons || 0} personas
+                  </span>
+                  <Badge variant='secondary' className='tabular-nums text-xs'>
+                    {neighborhood.images?.length ?? 0} fotos
+                  </Badge>
+                </div>
+              </div>
 
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageIndex={pageIndex}
-          pageCount={pageCount}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+              {(canUpdateNeighborhood || canDeleteNeighborhood) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de barrio'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateNeighborhood && (
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => setGalleryNeighborhood(neighborhood)}
+                        >
+                          <Images className='mr-2 h-4 w-4' />
+                          Galería de imágenes
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openModal(neighborhood)}>
+                          <Pencil className='mr-2 h-4 w-4' />
+                          Editar barrio
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {canUpdateNeighborhood && canDeleteNeighborhood && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteNeighborhood && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => handleDelete(neighborhood)}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar barrio
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        )}
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
 
       {/* Unified Add/Edit Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-          {/* Enhanced Header */}
-          <div className={`p-6 pb-4 border-b ${editNeighborhood ? 'bg-amber-500/5' : 'bg-primary/5'}`}>
-            <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
-                  editNeighborhood
-                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'border-primary/20 bg-primary/10 text-primary'
-                }`}
-              >
-                {editNeighborhood ? (
-                  <Building2 className='h-5 w-5' />
-                ) : (
-                  <Sparkles className='h-5 w-5' />
-                )}
-              </div>
-              <div className='flex flex-1 flex-col gap-1'>
-                <div className='flex items-center gap-2'>
-                  <DialogTitle className='text-lg font-semibold tracking-tight'>
-                    {editNeighborhood ? 'Editar Barrio' : 'Nuevo Barrio'}
-                  </DialogTitle>
-                  <Badge
-                    variant='outline'
-                    className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 ${
-                      editNeighborhood
-                        ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10'
-                        : 'border-primary/30 text-primary bg-primary/10'
-                    }`}
-                  >
-                    {editNeighborhood ? 'Edición' : 'Creación'}
-                  </Badge>
-                </div>
-                <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                  {editNeighborhood
-                    ? 'Modifica el nombre y parámetros del sector comunal.'
-                    : 'Ingresa los datos para registrar un nuevo barrio en la comuna.'}
-                </DialogDescription>
-              </div>
-            </DialogHeader>
-          </div>
+          <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+            <DialogTitle className='text-lg font-semibold tracking-tight'>
+              {editNeighborhood ? 'Editar Barrio' : 'Nuevo Barrio'}
+            </DialogTitle>
+            <DialogDescription className='text-xs text-muted-foreground'>
+              {editNeighborhood
+                ? 'Modifica el nombre y parámetros del sector comunal.'
+                : 'Ingresa los datos para registrar un nuevo barrio en la comuna.'}
+            </DialogDescription>
+          </DialogHeader>
 
           {/* Form Body */}
           <div className='p-6 pt-4'>
@@ -406,7 +469,7 @@ export default function NeighborhoodsTable() {
                   )}
                 />
 
-                <DialogFooter className='gap-2 sm:gap-0 pt-2 border-t mt-4'>
+                <DialogFooter className='gap-2 pt-4 border-t mt-4 mx-0 mb-0'>
                   <Button
                     type='button'
                     variant='outline'
@@ -414,11 +477,7 @@ export default function NeighborhoodsTable() {
                   >
                     Cancelar
                   </Button>
-                  <Button
-                    type='submit'
-                    disabled={mutation.isPending}
-                    className={editNeighborhood ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}
-                  >
+                  <Button type='submit' disabled={mutation.isPending}>
                     {mutation.isPending ? (
                       <Loader2 className='mr-2 size-4 animate-spin' />
                     ) : editNeighborhood ? (
@@ -446,6 +505,181 @@ export default function NeighborhoodsTable() {
         title='Eliminar barrio'
         description={`¿Estás seguro de que quieres eliminar el barrio "${deleteNeighborhood?.neighborhoodName}"? Esta acción no se puede deshacer.`}
       />
+
+      {/* Neighborhood Gallery Modal */}
+      <Dialog
+        open={!!galleryNeighborhood}
+        onOpenChange={(open) => {
+          if (!open) {
+            setGalleryNeighborhood(null);
+            setImageUrlInput('');
+          }
+        }}
+      >
+        <DialogContent className='sm:max-w-2xl max-h-[90dvh] p-0 overflow-hidden flex flex-col gap-0'>
+          <DialogHeader className='border-b bg-muted/20 px-6 py-4 pr-10 text-left shrink-0'>
+            <DialogTitle className='text-base sm:text-lg font-semibold'>
+              Galería: {galleryNeighborhood?.neighborhoodName}
+            </DialogTitle>
+            <DialogDescription className='text-xs text-muted-foreground'>
+              Sube fotografías o agrega enlaces de imágenes que se mostrarán en la sección Barrios y sectores de la página de inicio.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className='flex-1 min-h-0 overflow-y-auto p-6 space-y-5'>
+            {/* Add image via URL or File Upload */}
+            <div className='flex flex-col gap-2 sm:flex-row'>
+              <Input
+                placeholder='Pegar URL de imagen (https://...)'
+                value={imageUrlInput}
+                onChange={(e) => setImageUrlInput(e.target.value)}
+                disabled={uploadingImage}
+                className='text-xs'
+              />
+              <div className='flex gap-2 shrink-0'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  disabled={!imageUrlInput.trim() || uploadingImage}
+                  onClick={async () => {
+                    if (!galleryNeighborhood || !imageUrlInput.trim()) return;
+                    setUploadingImage(true);
+                    try {
+                      const created = await neighborhoodsService.addNeighborhoodImage(
+                        galleryNeighborhood.neighborhoodId,
+                        { url: imageUrlInput.trim() }
+                      );
+                      setGalleryNeighborhood((prev) =>
+                        prev
+                          ? { ...prev, images: [...(prev.images || []), created] }
+                          : prev
+                      );
+                      setImageUrlInput('');
+                      queryClient.invalidateQueries({ queryKey: ['neighborhoods'] });
+                      toast.success('Imagen agregada');
+                    } catch (err: any) {
+                      toast.error(
+                        err?.response?.data?.message || 'Error al agregar la imagen'
+                      );
+                    } finally {
+                      setUploadingImage(false);
+                    }
+                  }}
+                >
+                  Agregar URL
+                </Button>
+
+                <label className='inline-flex cursor-pointer items-center justify-center rounded-md bg-primary px-3 h-8 text-xs font-medium text-primary-foreground hover:bg-primary/90'>
+                  <input
+                    type='file'
+                    accept='image/png,image/jpeg,image/webp'
+                    className='hidden'
+                    disabled={uploadingImage}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !galleryNeighborhood) return;
+                      setUploadingImage(true);
+                      try {
+                        const created = await neighborhoodsService.addNeighborhoodImage(
+                          galleryNeighborhood.neighborhoodId,
+                          { file }
+                        );
+                        setGalleryNeighborhood((prev) =>
+                          prev
+                            ? { ...prev, images: [...(prev.images || []), created] }
+                            : prev
+                        );
+                        queryClient.invalidateQueries({ queryKey: ['neighborhoods'] });
+                        toast.success('Imagen subida correctamente');
+                      } catch (err: any) {
+                        toast.error(
+                          err?.response?.data?.message || 'Error al subir la imagen'
+                        );
+                      } finally {
+                        setUploadingImage(false);
+                        e.target.value = '';
+                      }
+                    }}
+                  />
+                  {uploadingImage ? (
+                    <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
+                  ) : (
+                    <ImagePlus className='mr-1.5 h-3.5 w-3.5' />
+                  )}
+                  Subir foto
+                </label>
+              </div>
+            </div>
+
+            {/* Existing Images Grid */}
+            {galleryNeighborhood?.images && galleryNeighborhood.images.length > 0 ? (
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+                {galleryNeighborhood.images.map((img) => (
+                  <div
+                    key={img.imageId}
+                    className='group relative aspect-video overflow-hidden rounded-xl border bg-muted/30'
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img.url}
+                      alt={galleryNeighborhood.neighborhoodName}
+                      className='h-full w-full object-cover'
+                    />
+                    <Button
+                      type='button'
+                      variant='destructive'
+                      size='icon'
+                      className='absolute top-2 right-2 h-7 w-7 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity'
+                      onClick={async () => {
+                        if (!galleryNeighborhood) return;
+                        try {
+                          await neighborhoodsService.deleteNeighborhoodImage(
+                            galleryNeighborhood.neighborhoodId,
+                            img.imageId
+                          );
+                          setGalleryNeighborhood((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  images: (prev.images || []).filter(
+                                    (i) => i.imageId !== img.imageId
+                                  )
+                                }
+                              : prev
+                          );
+                          queryClient.invalidateQueries({ queryKey: ['neighborhoods'] });
+                          toast.success('Imagen eliminada');
+                        } catch (err: any) {
+                          toast.error(
+                            err?.response?.data?.message || 'Error al eliminar la imagen'
+                          );
+                        }
+                      }}
+                    >
+                      <Trash2 className='h-3.5 w-3.5' />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className='rounded-xl border border-dashed p-8 text-center text-xs text-muted-foreground'>
+                Este barrio aún no tiene fotografías registradas.
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className='border-t bg-muted/20 px-6 py-4 mx-0 mb-0 shrink-0'>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => setGalleryNeighborhood(null)}
+            >
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 } 

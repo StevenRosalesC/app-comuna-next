@@ -101,6 +101,15 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
   @media (pointer: coarse) {
     input,
     textarea,

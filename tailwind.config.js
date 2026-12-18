@@ -92,6 +92,26 @@ module.exports = {
             height: '0'
           }
         },
+        'collapsible-down': {
+          from: {
+            height: '0',
+            opacity: '0'
+          },
+          to: {
+            height: 'var(--radix-collapsible-content-height)',
+            opacity: '1'
+          }
+        },
+        'collapsible-up': {
+          from: {
+            height: 'var(--radix-collapsible-content-height)',
+            opacity: '1'
+          },
+          to: {
+            height: '0',
+            opacity: '0'
+          }
+        },
         'horizontal-spin': {
           '0%': { transform: 'rotateY(0deg)' },
           '100%': { transform: 'rotateY(360deg)' }
@@ -100,6 +120,9 @@ module.exports = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'collapsible-down':
+          'collapsible-down 0.2s cubic-bezier(0.23, 1, 0.32, 1)',
+        'collapsible-up': 'collapsible-up 0.16s cubic-bezier(0.23, 1, 0.32, 1)',
         'horizontal-spin': 'horizontal-spin 1s linear infinite'
       }
     }

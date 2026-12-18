@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 import PageContainer from '@/components/layout/page-container';
+import { Heading } from '@/components/ui/heading';
+import { Separator } from '@/components/ui/separator';
 import { useSessionContext } from '@/components/providers/session-Provider';
 import { DashboardSummary } from './dashboard-summary';
 import { LatestNews } from './latest-news';
@@ -20,20 +22,15 @@ export default function OverViewPage() {
 
   return (
     <PageContainer scrollable>
-      <div className='mx-auto max-w-7xl space-y-6'>
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between'>
-          <div className='space-y-1'>
-            <h2 className='text-2xl font-bold tracking-tight md:text-3xl'>
-              {fullName ? `Hola, ${fullName}` : 'Hola'}
-            </h2>
-            <p className='text-sm text-muted-foreground'>
-              Resumen de actividad y métricas del sistema.
-            </p>
-          </div>
-          <div className='w-full sm:w-auto sm:min-w-[420px]'>
-            <DateRangeFilter onDateRangeChange={setDateRange} />
-          </div>
+      <div className='space-y-6'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
+          <Heading
+            title={fullName ? `Hola, ${fullName}` : 'Hola'}
+            description='Resumen de actividad y métricas del sistema.'
+          />
+          <DateRangeFilter onDateRangeChange={setDateRange} />
         </div>
+        <Separator />
 
         {/* Dashboard Summary Cards */}
         <DashboardSummary />

@@ -5,16 +5,18 @@ import PageContainer from '@/components/layout/page-container';
 import { Heading } from '@/components/ui/heading';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import RequirementsTable from './dashboard/admin/requirements-table';
 import AnnualFeesTable from './dashboard/admin/annual-fees-table';
 import DocumentTypesTable from './dashboard/admin/document-types-table';
 import NeighborhoodsTable from './dashboard/admin/neighborhoods-table';
+import SiteSettingsForm from './dashboard/admin/site-settings-form';
 import {
   ClipboardCheck,
   CircleDollarSign,
   IdCard,
-  Building2
+  Building2,
+  Globe
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { requirementsService } from '@/services/requirements';
@@ -22,6 +24,7 @@ import { getAnnualFees } from '@/services/annual-fee';
 import { documentTypesService } from '@/services/document-types';
 import { neighborhoodsService } from '@/services/neighborhoods';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export default function AdminView() {
   const [activeTab, setActiveTab] = useState('requirements');
@@ -63,99 +66,99 @@ export default function AdminView() {
         </div>
         <Separator />
 
-        {/* KPI Summary Cards */}
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          {/* Card 1: Requisitos */}
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-md ${
-              activeTab === 'requirements' ? 'ring-2 ring-primary' : ''
-            }`}
+        {/* Flat Typographic KPI Summary Strip */}
+        <div className='grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-xl border bg-card overflow-hidden'>
+          <button
+            type='button'
             onClick={() => setActiveTab('requirements')}
+            className={cn(
+              'p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer',
+              activeTab === 'requirements' && 'bg-muted/40'
+            )}
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Requisitos</CardTitle>
-              <ClipboardCheck className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {reqLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold'>{reqData?.count ?? 0}</div>
-              )}
-              <CardDescription className='text-xs'>
-                Requisitos para ser comunero
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Requisitos
+            </span>
+            {reqLoading ? (
+              <Skeleton className='mt-2 h-7 w-16' />
+            ) : (
+              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {reqData?.count ?? 0}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Requisitos para ser comunero
+            </p>
+          </button>
 
-          {/* Card 2: Cuotas Anuales */}
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-md ${
-              activeTab === 'annual-fees' ? 'ring-2 ring-primary' : ''
-            }`}
+          <button
+            type='button'
             onClick={() => setActiveTab('annual-fees')}
+            className={cn(
+              'p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer',
+              activeTab === 'annual-fees' && 'bg-muted/40'
+            )}
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Cuotas Anuales</CardTitle>
-              <CircleDollarSign className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {feesLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold'>{feesData?.count ?? 0}</div>
-              )}
-              <CardDescription className='text-xs'>
-                Periodos configurados
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Cuotas Anuales
+            </span>
+            {feesLoading ? (
+              <Skeleton className='mt-2 h-7 w-16' />
+            ) : (
+              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {feesData?.count ?? 0}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Periodos configurados
+            </p>
+          </button>
 
-          {/* Card 3: Tipos de Documentos */}
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-md ${
-              activeTab === 'document-types' ? 'ring-2 ring-primary' : ''
-            }`}
+          <button
+            type='button'
             onClick={() => setActiveTab('document-types')}
+            className={cn(
+              'p-4 sm:p-5 text-left transition-colors hover:bg-muted/30 cursor-pointer',
+              activeTab === 'document-types' && 'bg-muted/40'
+            )}
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Tipos de Documento</CardTitle>
-              <IdCard className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {docLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold'>{docData?.count ?? 0}</div>
-              )}
-              <CardDescription className='text-xs'>
-                Documentos admitidos
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Tipos de Documento
+            </span>
+            {docLoading ? (
+              <Skeleton className='mt-2 h-7 w-16' />
+            ) : (
+              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {docData?.count ?? 0}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Documentos admitidos
+            </p>
+          </button>
 
-          {/* Card 4: Barrios */}
-          <Card
-            className={`cursor-pointer transition-all hover:shadow-md ${
-              activeTab === 'neighborhoods' ? 'ring-2 ring-primary' : ''
-            }`}
+          <button
+            type='button'
             onClick={() => setActiveTab('neighborhoods')}
+            className={cn(
+              'p-4 sm:p-5 border-l lg:border-l-0 text-left transition-colors hover:bg-muted/30 cursor-pointer',
+              activeTab === 'neighborhoods' && 'bg-muted/40'
+            )}
           >
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Barrios</CardTitle>
-              <Building2 className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {neighLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold'>{neighData?.count ?? 0}</div>
-              )}
-              <CardDescription className='text-xs'>
-                Sectores registrados
-              </CardDescription>
-            </CardContent>
-          </Card>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Barrios
+            </span>
+            {neighLoading ? (
+              <Skeleton className='mt-2 h-7 w-16' />
+            ) : (
+              <p className='mt-2 text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {neighData?.count ?? 0}
+              </p>
+            )}
+            <p className='mt-1 text-xs text-muted-foreground'>
+              Sectores registrados
+            </p>
+          </button>
         </div>
 
         {/* Tab Navigation */}
@@ -164,22 +167,26 @@ export default function AdminView() {
           onValueChange={setActiveTab}
           className='w-full space-y-4'
         >
-          <TabsList className='grid w-full grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2'>
-            <TabsTrigger value='requirements' className='flex items-center gap-2'>
-              <ClipboardCheck className='h-4 w-4' />
+          <TabsList className='grid w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto !h-auto sm:!h-10 p-1'>
+            <TabsTrigger value='requirements' className='flex items-center justify-center gap-2 py-2 sm:py-1.5 text-xs sm:text-sm'>
+              <ClipboardCheck className='h-4 w-4 shrink-0' />
               <span>Requisitos</span>
             </TabsTrigger>
-            <TabsTrigger value='annual-fees' className='flex items-center gap-2'>
-              <CircleDollarSign className='h-4 w-4' />
+            <TabsTrigger value='annual-fees' className='flex items-center justify-center gap-2 py-2 sm:py-1.5 text-xs sm:text-sm'>
+              <CircleDollarSign className='h-4 w-4 shrink-0' />
               <span>Cuotas Anuales</span>
             </TabsTrigger>
-            <TabsTrigger value='document-types' className='flex items-center gap-2'>
-              <IdCard className='h-4 w-4' />
+            <TabsTrigger value='document-types' className='flex items-center justify-center gap-2 py-2 sm:py-1.5 text-xs sm:text-sm'>
+              <IdCard className='h-4 w-4 shrink-0' />
               <span>Tipos de Documentos</span>
             </TabsTrigger>
-            <TabsTrigger value='neighborhoods' className='flex items-center gap-2'>
-              <Building2 className='h-4 w-4' />
+            <TabsTrigger value='neighborhoods' className='flex items-center justify-center gap-2 py-2 sm:py-1.5 text-xs sm:text-sm'>
+              <Building2 className='h-4 w-4 shrink-0' />
               <span>Barrios</span>
+            </TabsTrigger>
+            <TabsTrigger value='site-settings' className='flex items-center justify-center gap-2 py-2 sm:py-1.5 text-xs sm:text-sm col-span-2 sm:col-span-1'>
+              <Globe className='h-4 w-4 shrink-0' />
+              <span>Página de Inicio</span>
             </TabsTrigger>
           </TabsList>
 
@@ -217,6 +224,11 @@ export default function AdminView() {
                 <NeighborhoodsTable />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Tab 5: Site Settings */}
+          <TabsContent value='site-settings' className='space-y-4'>
+            <SiteSettingsForm />
           </TabsContent>
         </Tabs>
       </div>

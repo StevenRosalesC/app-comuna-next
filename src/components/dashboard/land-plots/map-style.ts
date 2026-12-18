@@ -13,7 +13,7 @@ export const MAPTILER_API_KEY =
   process.env.NEXT_PUBLIC_MAPTILER_API_KEY?.trim() || '';
 export const HAS_MAPTILER_KEY = Boolean(MAPTILER_API_KEY);
 
-export const PMTILES_MAP_PATH = '/maps/bambil.pmtiles';
+export const PMTILES_MAP_PATH = '/api/maps/bambil';
 export const PMTILES_MIN_ZOOM = 12;
 export const PMTILES_MAX_ZOOM = 19;
 // Geographic bounds [west, south, east, north] for Bambil Collao PMTiles archive

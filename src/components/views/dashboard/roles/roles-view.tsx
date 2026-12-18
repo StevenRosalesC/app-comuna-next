@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertModal } from '@/components/modal/alert-modal';
 import { CreateRoleDialog } from './create-role-dialog';
@@ -29,18 +28,20 @@ import {
 } from '@/constants/permissions-translations';
 import { toast } from 'sonner';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import {
   Shield,
   ShieldCheck,
-  ShieldPlus,
-  Layers,
-  KeyRound,
-  Lock,
   Search,
   Save,
   Trash2,
   Loader2,
   CheckCircle2,
-  SlidersHorizontal,
   Check,
   Plus
 } from 'lucide-react';
@@ -60,6 +61,7 @@ export default function RolesView() {
   const [permissions, setPermissions] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
   const [searchRole, setSearchRole] = useState('');
+  const [searchModule, setSearchModule] = useState('');
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -104,6 +106,16 @@ export default function RolesView() {
       role.name.toLowerCase().includes(searchRole.toLowerCase())
     );
   }, [roles, searchRole]);
+
+  // Filter modules by search input
+  const filteredModules = useMemo(() => {
+    if (!searchModule.trim()) return modulesPermissions;
+    const query = searchModule.toLowerCase();
+    return modulesPermissions.filter((m) => {
+      const label = (MODULES_TRANSLATIONS[m.module] || m.label).toLowerCase();
+      return label.includes(query) || m.module.toLowerCase().includes(query);
+    });
+  }, [searchModule]);
 
   // Handle checking a single permission
   const handleCheck = (module: string, action: string, checked: boolean) => {
@@ -155,12 +167,12 @@ export default function RolesView() {
     setPermissions(emptyPerms);
   };
 
-  // Count active permissions on selected role
+  // Count active permissions on selected role (only valid module actions)
   const activePermissionsCount = useMemo(() => {
-    return Object.values(permissions).reduce(
-      (acc, curr) => acc + (Array.isArray(curr) ? curr.length : 0),
-      0
-    );
+    return modulesPermissions.reduce((acc, m) => {
+      const selected = Array.isArray(permissions[m.module]) ? permissions[m.module] : [];
+      return acc + m.actions.filter((action) => selected.includes(action)).length;
+    }, 0);
   }, [permissions]);
 
   // Total possible permissions in the whole system
@@ -239,98 +251,120 @@ export default function RolesView() {
         </div>
         <Separator />
 
-        {/* KPI Metric Summary Cards */}
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          {/* Card 1: Total Roles */}
-          <Card className='transition-all hover:shadow-md'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Roles Registrados</CardTitle>
-              <Shield className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold'>{roles?.length ?? 0}</div>
-              )}
-              <CardDescription className='text-xs'>
-                Perfiles de autorización
-              </CardDescription>
-            </CardContent>
-          </Card>
+        {/* Flat Typographic KPI Summary Strip */}
+        <div className='grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-xl border bg-card overflow-hidden'>
+          <div className='p-4 sm:p-5 space-y-1'>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Roles Registrados
+            </span>
+            {isLoading ? (
+              <Skeleton className='h-7 w-16 mt-1' />
+            ) : (
+              <p className='text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {roles?.length ?? 0}
+              </p>
+            )}
+            <p className='text-xs text-muted-foreground'>
+              Perfiles de autorización
+            </p>
+          </div>
 
-          {/* Card 2: Modules Covered */}
-          <Card className='transition-all hover:shadow-md'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Módulos del Sistema</CardTitle>
-              <Layers className='h-4 w-4 text-muted-foreground' />
-            </CardHeader>
-            <CardContent>
-              <div className='text-2xl font-bold'>{modulesPermissions.length}</div>
-              <CardDescription className='text-xs'>
-                Módulos parametrizados
-              </CardDescription>
-            </CardContent>
-          </Card>
+          <div className='p-4 sm:p-5 border-l lg:border-l-0 space-y-1'>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Módulos del Sistema
+            </span>
+            <p className='text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+              {modulesPermissions.length}
+            </p>
+            <p className='text-xs text-muted-foreground'>
+              Módulos parametrizados
+            </p>
+          </div>
 
-          {/* Card 3: Active Permissions in Selected Role */}
-          <Card className='transition-all hover:shadow-md'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Permisos Asignados</CardTitle>
-              <KeyRound className='h-4 w-4 text-primary' />
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <Skeleton className='h-7 w-16' />
-              ) : (
-                <div className='text-2xl font-bold text-primary'>
-                  {activePermissionsCount}{' '}
-                  <span className='text-xs font-normal text-muted-foreground'>
-                    / {totalPossiblePermissions}
-                  </span>
-                </div>
-              )}
-              <CardDescription className='text-xs'>
-                {selectedRole ? `En rol: ${selectedRole.name}` : 'Selecciona un rol'}
-              </CardDescription>
-            </CardContent>
-          </Card>
+          <div className='p-4 sm:p-5 space-y-1'>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Permisos Asignados
+            </span>
+            {isLoading ? (
+              <Skeleton className='h-7 w-20 mt-1' />
+            ) : (
+              <p className='text-lg sm:text-2xl font-bold tracking-tight tabular-nums text-foreground'>
+                {activePermissionsCount}{' '}
+                <span className='text-xs font-normal text-muted-foreground'>
+                  / {totalPossiblePermissions}
+                </span>
+              </p>
+            )}
+            <p className='text-xs text-muted-foreground truncate'>
+              {selectedRole ? `En rol: ${selectedRole.name}` : 'Selecciona un rol'}
+            </p>
+          </div>
 
-          {/* Card 4: Access Control Mode */}
-          <Card className='transition-all hover:shadow-md'>
-            <CardHeader className='flex flex-row items-center justify-between pb-2'>
-              <CardTitle className='text-sm font-medium'>Control de Acceso</CardTitle>
-              <Lock className='h-4 w-4 text-emerald-500' />
-            </CardHeader>
-            <CardContent>
-              <div className='flex items-center gap-2'>
-                <span className='h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' />
-                <div className='text-lg font-bold text-foreground'>RBAC Activo</div>
-              </div>
-              <CardDescription className='text-xs'>
-                Seguridad granular por acción
-              </CardDescription>
-            </CardContent>
-          </Card>
+          <div className='p-4 sm:p-5 border-l lg:border-l-0 space-y-1'>
+            <span className='text-xs font-medium text-muted-foreground'>
+              Control de Acceso
+            </span>
+            <div className='flex items-center gap-2 pt-0.5'>
+              <span className='h-2 w-2 rounded-full bg-emerald-500 shrink-0' />
+              <span className='text-lg sm:text-xl font-bold tracking-tight text-foreground'>
+                RBAC Activo
+              </span>
+            </div>
+            <p className='text-xs text-muted-foreground'>
+              Seguridad granular por acción
+            </p>
+          </div>
+        </div>
+
+        {/* Mobile Role Selector (< lg) */}
+        <div className='lg:hidden space-y-2'>
+          <label className='text-xs font-medium text-muted-foreground'>
+            Rol seleccionado
+          </label>
+          {isLoading ? (
+            <Skeleton className='h-10 w-full rounded-lg' />
+          ) : (
+            <Select
+              value={selectedRoleId ?? undefined}
+              onValueChange={(value) => setSelectedRoleId(value)}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue placeholder='Selecciona un rol...' />
+              </SelectTrigger>
+              <SelectContent>
+                {roles?.map((role: IUserRolesResponse) => {
+                  const rolePermCount = Object.values(role.permissions || {}).reduce(
+                    (acc, curr) => acc + (Array.isArray(curr) ? curr.length : 0),
+                    0
+                  );
+                  return (
+                    <SelectItem key={role.roleId} value={role.roleId}>
+                      {role.name} ({rolePermCount} permisos)
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* Master-Detail 2-Column Interface */}
-        <div className='grid grid-cols-1 gap-6 lg:grid-cols-12'>
-          {/* Left Column: Roles List Sidebar (4 cols) */}
-          <Card className='lg:col-span-4 h-fit border shadow-sm'>
-            <CardHeader className='pb-3 border-b'>
+        <div className='grid grid-cols-1 gap-6 lg:grid-cols-12 items-start'>
+          {/* Left Column: Roles List Sidebar (3 cols, desktop only) */}
+          <Card className='hidden lg:block lg:col-span-3 overflow-hidden'>
+            <CardHeader className='p-4 pb-3 border-b'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
-                  <ShieldCheck className='h-5 w-5 text-primary' />
-                  <CardTitle className='text-base font-semibold'>
-                    Roles de Usuario
+                  <ShieldCheck className='h-4 w-4 text-muted-foreground' />
+                  <CardTitle className='text-sm font-semibold'>
+                    Roles
                   </CardTitle>
                 </div>
-                <Badge variant='secondary' className='text-xs'>
+                <Badge variant='secondary' className='text-xs tabular-nums'>
                   {filteredRoles.length}
                 </Badge>
               </div>
-              <div className='relative mt-3'>
+              <div className='relative mt-2.5'>
                 <Search className='absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground' />
                 <Input
                   placeholder='Buscar rol...'
@@ -341,10 +375,10 @@ export default function RolesView() {
               </div>
             </CardHeader>
 
-            <CardContent className='p-2 pt-3 space-y-1.5'>
+            <CardContent className='p-2 space-y-1'>
               {isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className='h-14 w-full rounded-lg' />
+                  <Skeleton key={i} className='h-11 w-full rounded-lg' />
                 ))
               ) : filteredRoles.length === 0 ? (
                 <div className='p-6 text-center text-xs text-muted-foreground'>
@@ -363,33 +397,22 @@ export default function RolesView() {
                       key={role.roleId}
                       type='button'
                       onClick={() => setSelectedRoleId(role.roleId)}
-                      className={`w-full text-left flex items-center justify-between rounded-xl p-3 transition-all ${
+                      className={`w-full text-left flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-primary/10 border-2 border-primary text-primary shadow-xs font-semibold'
-                          : 'hover:bg-muted/60 border border-transparent text-foreground'
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'hover:bg-muted/60 text-foreground'
                       }`}
                     >
-                      <div className='flex items-center gap-3'>
-                        <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                            isSelected
-                              ? 'bg-primary text-primary-foreground shadow-xs'
-                              : 'bg-muted text-muted-foreground'
-                          }`}
-                        >
-                          <Shield className='h-4 w-4' />
-                        </div>
-                        <div>
-                          <p className='text-sm leading-none font-medium'>
-                            {role.name}
-                          </p>
-                          <p className='text-[11px] text-muted-foreground mt-1'>
-                            {rolePermCount} permisos activos
-                          </p>
-                        </div>
+                      <div className='min-w-0'>
+                        <p className='text-sm leading-tight truncate'>
+                          {role.name}
+                        </p>
+                        <p className='text-[11px] text-muted-foreground tabular-nums mt-0.5'>
+                          {rolePermCount} permisos
+                        </p>
                       </div>
                       {isSelected && (
-                        <Check className='h-4 w-4 text-primary shrink-0' />
+                        <Check className='h-4 w-4 text-primary shrink-0 ml-2' />
                       )}
                     </button>
                   );
@@ -397,170 +420,191 @@ export default function RolesView() {
               )}
 
               {canCreateRole && (
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => setCreateDialogOpen(true)}
-                  className='w-full mt-3 text-xs border-dashed'
-                >
-                  <Plus className='mr-1.5 h-3.5 w-3.5' />
-                  Crear Nuevo Rol
-                </Button>
+                <div className='pt-2 mt-2 border-t'>
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    onClick={() => setCreateDialogOpen(true)}
+                    className='w-full justify-start text-xs text-muted-foreground hover:text-foreground'
+                  >
+                    <Plus className='mr-1.5 h-3.5 w-3.5' />
+                    Crear Nuevo Rol
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Right Column: Permissions Matrix for Selected Role (8 cols) */}
-          <Card className='lg:col-span-8 border shadow-sm'>
+          {/* Right Column: Permissions Matrix for Selected Role (9 cols on desktop) */}
+          <Card className='lg:col-span-9 overflow-hidden'>
             {selectedRole ? (
               <>
-                <CardHeader className='pb-4 border-b flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                  <div className='space-y-1'>
-                    <div className='flex items-center gap-2.5'>
-                      <div className='flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-                        <SlidersHorizontal className='h-4 w-4' />
+                <CardHeader className='p-4 sm:px-6 border-b space-y-3'>
+                  <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                    <div className='space-y-0.5'>
+                      <div className='flex items-center gap-2 flex-wrap'>
+                        <CardTitle className='text-lg font-semibold tracking-tight'>
+                          {selectedRole.name}
+                        </CardTitle>
+                        <Badge variant='outline' className='text-[11px] font-mono tabular-nums'>
+                          {activePermissionsCount} / {totalPossiblePermissions}
+                        </Badge>
                       </div>
-                      <div>
-                        <div className='flex items-center gap-2'>
-                          <CardTitle className='text-lg font-semibold tracking-tight'>
-                            {selectedRole.name}
-                          </CardTitle>
-                          <Badge variant='outline' className='text-[11px] font-mono'>
-                            {activePermissionsCount} / {totalPossiblePermissions}
-                          </Badge>
-                        </div>
-                        <CardDescription className='text-xs text-muted-foreground'>
-                          Configura las acciones y accesos permitidos para este rol.
-                        </CardDescription>
-                      </div>
+                      <CardDescription className='text-xs text-muted-foreground'>
+                        Configura las acciones y accesos permitidos para este rol.
+                      </CardDescription>
+                    </div>
+
+                    {/* Bulk Select Actions */}
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        onClick={handleSelectAllGlobally}
+                        disabled={!canUpdateRole}
+                        className='h-8 text-xs flex-1 sm:flex-none'
+                      >
+                        <CheckCircle2 className='mr-1.5 h-3.5 w-3.5 text-emerald-500' />
+                        Marcar todos
+                      </Button>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        onClick={handleClearAllGlobally}
+                        disabled={!canUpdateRole}
+                        className='h-8 text-xs text-muted-foreground flex-1 sm:flex-none'
+                      >
+                        Desmarcar
+                      </Button>
                     </div>
                   </div>
 
-                  {/* Bulk Select Actions */}
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      onClick={handleSelectAllGlobally}
-                      disabled={!canUpdateRole}
-                      className='h-8 text-xs'
-                    >
-                      <CheckCircle2 className='mr-1.5 h-3.5 w-3.5 text-emerald-500' />
-                      Marcar todos
-                    </Button>
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      onClick={handleClearAllGlobally}
-                      disabled={!canUpdateRole}
-                      className='h-8 text-xs text-muted-foreground'
-                    >
-                      Desmarcar
-                    </Button>
+                  {/* Module Filter Input */}
+                  <div className='relative max-w-xs'>
+                    <Search className='absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground' />
+                    <Input
+                      placeholder='Filtrar módulo...'
+                      value={searchModule}
+                      onChange={(e) => setSearchModule(e.target.value)}
+                      className='pl-8 h-8 text-xs'
+                    />
                   </div>
                 </CardHeader>
 
-                <CardContent className='p-6 space-y-4'>
-                  {/* Module Cards Grid */}
-                  <div className='space-y-4'>
-                    {modulesPermissions.map((moduleConfig) => {
-                      const moduleName =
-                        MODULES_TRANSLATIONS[moduleConfig.module] ||
-                        moduleConfig.label;
-                      const isAllSelected = isAllModuleSelected(
-                        moduleConfig.module
-                      );
-                      const actions = getModuleActions(moduleConfig.module);
-                      const selectedInModule =
-                        permissions[moduleConfig.module] || [];
+                <CardContent className='p-0'>
+                  {/* Flat Divide-Y Module Permission Rows */}
+                  {filteredModules.length === 0 ? (
+                    <div className='p-8 text-center text-xs text-muted-foreground'>
+                      No se encontraron módulos que coincidan con &quot;{searchModule}&quot;.
+                    </div>
+                  ) : (
+                    <div className='divide-y'>
+                      {filteredModules.map((moduleConfig) => {
+                        const moduleName =
+                          MODULES_TRANSLATIONS[moduleConfig.module] ||
+                          moduleConfig.label;
+                        const isAllSelected = isAllModuleSelected(
+                          moduleConfig.module
+                        );
+                        const actions = getModuleActions(moduleConfig.module);
+                        const selectedInModule = Array.isArray(permissions[moduleConfig.module])
+                          ? permissions[moduleConfig.module]
+                          : [];
+                        const activeInModuleCount = actions.filter((action) =>
+                          selectedInModule.includes(action)
+                        ).length;
 
-                      return (
-                        <div
-                          key={moduleConfig.module}
-                          className='rounded-xl border bg-card p-4 transition-all hover:border-primary/40'
-                        >
-                          <div className='mb-3 flex items-center justify-between border-b pb-2.5'>
-                            <div className='flex items-center gap-2.5'>
-                              <span className='font-semibold text-sm text-foreground'>
-                                {moduleName}
-                              </span>
-                              <Badge
-                                variant={
-                                  selectedInModule.length === actions.length &&
-                                  actions.length > 0
-                                    ? 'default'
-                                    : 'secondary'
-                                }
-                                className='text-[10px] py-0'
-                              >
-                                {selectedInModule.length}/{actions.length}
-                              </Badge>
-                            </div>
-                            {canUpdateRole && (
-                              <div className='flex items-center gap-1.5'>
-                                <Checkbox
-                                  id={`select-all-${moduleConfig.module}`}
-                                  checked={isAllSelected}
-                                  onCheckedChange={(checked) =>
-                                    handleSelectAllModule(
-                                      moduleConfig.module,
-                                      Boolean(checked)
-                                    )
+                        return (
+                          <div
+                            key={moduleConfig.module}
+                            className='p-4 sm:px-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-6 hover:bg-muted/20 transition-colors'
+                          >
+                            {/* Module Header + Select All */}
+                            <div className='lg:w-48 shrink-0 flex items-center justify-between lg:flex-col lg:items-start lg:gap-1.5'>
+                              <div className='flex items-center gap-2'>
+                                <span className='font-semibold text-sm text-foreground'>
+                                  {moduleName}
+                                </span>
+                                <Badge
+                                  variant={
+                                    activeInModuleCount === actions.length &&
+                                    actions.length > 0
+                                      ? 'default'
+                                      : 'secondary'
                                   }
-                                />
+                                  className='text-[10px] py-0 tabular-nums'
+                                >
+                                  {activeInModuleCount}/{actions.length}
+                                </Badge>
+                              </div>
+                              {canUpdateRole && (
                                 <label
                                   htmlFor={`select-all-${moduleConfig.module}`}
-                                  className='cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none'
+                                  className='flex items-center gap-1.5 cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none'
                                 >
-                                  Todo el módulo
-                                </label>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className='grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3'>
-                            {actions.map((action) => {
-                              const isChecked =
-                                selectedInModule.includes(action);
-                              const actionLabel =
-                                ACTIONS_TRANSLATIONS[action] || action;
-
-                              return (
-                                <label
-                                  key={action}
-                                  className={`flex items-center justify-between rounded-lg border p-2.5 text-xs transition-colors cursor-pointer select-none ${
-                                    isChecked
-                                      ? 'border-primary/40 bg-primary/5 text-foreground font-medium'
-                                      : 'border-muted bg-muted/20 text-muted-foreground hover:bg-muted/40'
-                                  }`}
-                                >
-                                  <span className='capitalize'>
-                                    {actionLabel}
-                                  </span>
-                                  <Switch
-                                    checked={isChecked}
-                                    disabled={!canUpdateRole}
+                                  <Checkbox
+                                    id={`select-all-${moduleConfig.module}`}
+                                    checked={isAllSelected}
                                     onCheckedChange={(checked) =>
-                                      handleCheck(
+                                      handleSelectAllModule(
                                         moduleConfig.module,
-                                        action,
-                                        checked
+                                        Boolean(checked)
                                       )
                                     }
                                   />
+                                  <span>Todo el módulo</span>
                                 </label>
-                              );
-                            })}
+                              )}
+                            </div>
+
+                            {/* Uniform Grid of Permission Toggles */}
+                            <div className='flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2'>
+                              {actions.map((action) => {
+                                const isChecked =
+                                  selectedInModule.includes(action);
+                                const actionLabel =
+                                  ACTIONS_TRANSLATIONS[action] || action;
+                                const checkboxId = `perm-${moduleConfig.module}-${action}`;
+
+                                return (
+                                  <label
+                                    key={action}
+                                    htmlFor={checkboxId}
+                                    className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer select-none ${
+                                      isChecked
+                                        ? 'border-primary/40 bg-primary/10 text-foreground font-medium'
+                                        : 'border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                    } ${!canUpdateRole ? 'opacity-60 cursor-not-allowed' : ''}`}
+                                  >
+                                    <Checkbox
+                                      id={checkboxId}
+                                      checked={isChecked}
+                                      disabled={!canUpdateRole}
+                                      onCheckedChange={(checked) =>
+                                        handleCheck(
+                                          moduleConfig.module,
+                                          action,
+                                          Boolean(checked)
+                                        )
+                                      }
+                                    />
+                                    <span className='capitalize truncate'>
+                                      {actionLabel}
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Sticky Actions Footer */}
-                  <div className='sticky bottom-0 -mx-6 -mb-6 mt-6 flex items-center justify-between border-t bg-background/95 backdrop-blur-sm p-4 px-6 rounded-b-xl shadow-lg'>
+                  <div className='sticky bottom-0 flex flex-col-reverse sm:flex-row gap-2 sm:items-center sm:justify-between border-t bg-background/95 backdrop-blur-sm p-4 sm:px-6'>
                     <div>
                       {canDeleteRole && (
                         <Button
@@ -568,7 +612,7 @@ export default function RolesView() {
                           variant='outline'
                           size='sm'
                           onClick={() => setDeleteModalOpen(true)}
-                          className='text-destructive hover:bg-destructive/10 hover:text-destructive'
+                          className='w-full sm:w-auto text-destructive hover:bg-destructive/10 hover:text-destructive'
                         >
                           <Trash2 className='mr-1.5 h-3.5 w-3.5' />
                           Eliminar Rol
@@ -581,6 +625,7 @@ export default function RolesView() {
                         size='sm'
                         onClick={handleSave}
                         disabled={saving}
+                        className='w-full sm:w-auto'
                       >
                         {saving ? (
                           <Loader2 className='mr-2 size-4 animate-spin' />

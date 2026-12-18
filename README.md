@@ -30,9 +30,27 @@ Spanish version: [README.es.md](README.es.md)
 
 ![Overview (light)](docs/screenshots/dashboard-overview-light.png)
 
+![Land plots cadastral map (light)](docs/screenshots/dashboard-land-plots-light.png)
+
 ![People registry (light)](docs/screenshots/dashboard-persons-light.png)
 
+![Collections (light)](docs/screenshots/dashboard-collections-light.png)
+
+![Community funds (light)](docs/screenshots/dashboard-funds-light.png)
+
+![Fund Kardex detail (light)](docs/screenshots/dashboard-fund-detail-light.png)
+
 ![Cash management (light)](docs/screenshots/dashboard-cash-management-light.png)
+
+![Notices backoffice (light)](docs/screenshots/dashboard-notices-light.png)
+
+![Admin panel (light)](docs/screenshots/dashboard-admin-light.png)
+
+![Roles & permissions matrix (light)](docs/screenshots/dashboard-roles-light.png)
+
+![People analytics (light)](docs/screenshots/dashboard-analytics-light.png)
+
+![Mobile bottom navigation & cards](docs/screenshots/dashboard-mobile-notices.png)
 
 ![Overview (dark)](docs/screenshots/dashboard-overview-collapsed.png)
 
@@ -40,27 +58,27 @@ Spanish version: [README.es.md](README.es.md)
 
 ### Public website
 
-- Home page with institutional information and community highlights
+- Home page with dynamic institutional information, community leaders selector, neighborhood galleries, and FAQs
 - News/posts listing and SEO-friendly detail pages
 - About and Contact pages
-- Dark mode support
+- Fullscreen image lightbox and dark mode support
 
 ### Private dashboard (RBAC)
 
-- People registry (persons) and community members management (including assigned land plots tab)
+- Responsive layout with mobile Instagram-style bottom navigation bar and unified `ResponsiveDataTable` (mobile cards + desktop tables)
+- People registry (persons) and community members management (including assigned land plots tab and dialog-based onboarding)
 - Interactive cadastral land plots map (`/dashboard/land-plots`):
   - Draw and edit plot polygons directly on satellite/vector maps with live area (m²) and perimeter (m) measurements, vertex snapping, and self-intersection validation
-  - Flexible map provider & layers via environment variables: free **MapLibre GL** (bundled HD satellite PMTiles in `public/maps/bambil.pmtiles`, MapTiler Streets v4 vector with house footprints, cloud-free Esri Wayback, OpenStreetMap) or optional **Google Maps HD**
-  - Dynamic thematic coloring by plot status, neighborhood, or member annual fee payment status
+  - Flexible map provider & layers via environment variables: free **MapLibre GL** (bundled HD satellite PMTiles in `public/maps/bambil.pmtiles` with HTTP byte-range support, MapTiler Streets v4 vector with house footprints, cloud-free Esri Wayback, OpenStreetMap) or optional **Google Maps HD**
+  - Dynamic thematic coloring by plot status, neighborhood, or member annual fee payment status, plus neighborhood boundary/label overlays and consolidated map options menu
   - Automatic standardized plot code (`{BARRIO}-{USO}-{ESTADO}-{001}`) and suggested name generation
   - Filters, KPI cards, persistent map/list views, detail drawer, and GeoJSON export
 - Annual fees tracking and member payments
-- Solidarity collections and community funds management (Kardex)
-- Requirements and document types catalog management
-- Neighborhoods catalog management
-- News backoffice (create, edit, preview, publish) with rich text editor
-- Cash management (income/expense history, receipts/invoicing)
-- Users and roles management with module/action permissions
+- Solidarity collections (paginated table with 30-day date filter, external/non-member contributions) and community funds management (Kardex with pagination & filters)
+- Centralized Admin panel (requirements, document types, annual fees, neighborhoods with image galleries & map boundaries, landing page settings, and FAQs editor)
+- News backoffice (KPI summary, status filters, create, edit, preview, publish) with rich text editor
+- Cash management (income/expense history, receipts/invoicing, improved PDF reports)
+- Users and roles management with responsive module/action permissions matrix
 - Reports/exports utilities
 
 ## Tech Stack

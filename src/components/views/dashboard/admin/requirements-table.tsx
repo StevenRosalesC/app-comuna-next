@@ -14,14 +14,16 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell
-} from '@/components/ui/table';
-import { Icons } from '@/components/icons';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import {
+  DataTableColumn,
+  ResponsiveDataTable
+} from '@/components/ui/table/responsive-data-table';
 import {
   Tooltip,
   TooltipTrigger,
@@ -43,12 +45,11 @@ import { AlertModal } from '@/components/modal/alert-modal';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  ListChecks,
   Loader2,
+  MoreVertical,
   Plus,
   RotateCw,
   Save,
-  Sparkles,
   CheckSquare,
   FileText,
   Pencil,
@@ -56,10 +57,9 @@ import {
 } from 'lucide-react';
 import { usePermissionsStore } from '@/store/permissionsStore';
 import { ValidActions, ValidModules } from '@/constants/permissions';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { requirementsService } from '@/services/requirements';
 import { Requirement } from '@/interfaces/requirements';
-import { DataTablePagination } from '@/components/ui/table/data-table-pagination';
 
 const formSchema = z.object({
   requirement: z.string().min(1, { message: 'Requisito es requerido' }),
@@ -92,7 +92,8 @@ export default function RequirementsTable() {
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['requirements', { pageSize, pageIndex }],
-    queryFn: () => requirementsService.list(pageSize, pageIndex * pageSize)
+    queryFn: () => requirementsService.list(pageSize, pageIndex * pageSize),
+    placeholderData: keepPreviousData
   });
   const requirements = useMemo(() => data?.data ?? [], [data]);
   const totalCount = useMemo(() => data?.count ?? 0, [data]);
@@ -203,142 +204,162 @@ export default function RequirementsTable() {
           </Button>
         </div>
       </div>
-      <div className='rounded-md border'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Requisito</TableHead>
-              <TableHead>Observación</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className='text-right'>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: pageSize }).map((_, i) => (
-                <RequirementsTableRowSkeleton key={i} />
-              ))
-            ) : requirements && requirements.length > 0 ? (
-              requirements.map((req: Requirement) => (
-                <TableRow key={req.requirementId}>
-                  <TableCell className='font-medium'>
-                    {req.requirement}
-                  </TableCell>
-                  <TableCell className='text-muted-foreground'>
-                    {req.observation || 'Ninguna'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={req.status ? 'default' : 'secondary'}>
-                      {req.status ? 'Activo' : 'Inactivo'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className='text-right'>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canUpdateRequirement && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => openModal(req)}
-                            >
-                              <Pencil className='h-4 w-4' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Editar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {canDeleteRequirement && (
-                            <Button
-                              variant='ghost'
-                              size='icon'
-                              onClick={() => {
-                                setDeleteReq(req);
-                                setDeleteModalOpen(true);
-                              }}
-                            >
-                              <Trash2 className='h-4 w-4 text-destructive' />
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Eliminar</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={4} className='h-24 text-center text-muted-foreground'>
-                  No hay requisitos registrados.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <div className='mt-4'>
-        <div className='mb-2 text-center text-sm text-muted-foreground sm:text-left'>
-          {totalCount} registros en total.
-        </div>
-        <DataTablePagination
-          pageIndex={pageIndex}
-          pageCount={pageCount}
-          pageSize={pageSize}
-          isLoading={isLoading}
-          onPageIndexChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-        />
-      </div>
+      <ResponsiveDataTable<Requirement>
+        data={requirements}
+        getRowKey={(req) => req.requirementId}
+        isLoading={isLoading}
+        skeletonCount={pageSize}
+        emptyMessage='No hay requisitos registrados.'
+        renderDesktopSkeletonRow={(i) => <RequirementsTableRowSkeleton key={i} />}
+        columns={
+          [
+            {
+              id: 'requirement',
+              header: 'Requisito',
+              cellClassName: 'font-medium',
+              cell: (req) => req.requirement
+            },
+            {
+              id: 'observation',
+              header: 'Observación',
+              cellClassName: 'text-muted-foreground',
+              cell: (req) => req.observation || 'Ninguna'
+            },
+            {
+              id: 'status',
+              header: 'Estado',
+              cell: (req) => (
+                <Badge variant={req.status ? 'default' : 'secondary'}>
+                  {req.status ? 'Activo' : 'Inactivo'}
+                </Badge>
+              )
+            },
+            {
+              id: 'actions',
+              header: 'Acciones',
+              headerClassName: 'text-right',
+              cellClassName: 'text-right',
+              cell: (req) => (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      {canUpdateRequirement && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => openModal(req)}
+                        >
+                          <Pencil className='h-4 w-4' />
+                        </Button>
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Editar</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      {canDeleteRequirement && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          onClick={() => {
+                            setDeleteReq(req);
+                            setDeleteModalOpen(true);
+                          }}
+                        >
+                          <Trash2 className='h-4 w-4 text-destructive' />
+                        </Button>
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Eliminar</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            }
+          ] satisfies DataTableColumn<Requirement>[]
+        }
+        renderMobileCard={(req) => (
+          <div className='rounded-xl border bg-card p-4'>
+            <div className='flex items-start justify-between gap-2'>
+              <div className='min-w-0 flex-1'>
+                <p className='font-medium text-sm text-foreground break-words'>
+                  {req.requirement}
+                </p>
+                <p className='mt-1 text-xs text-muted-foreground break-words'>
+                  {req.observation || 'Sin observaciones'}
+                </p>
+                <div className='mt-2'>
+                  <Badge variant={req.status ? 'default' : 'secondary'}>
+                    {req.status ? 'Activo' : 'Inactivo'}
+                  </Badge>
+                </div>
+              </div>
+
+              {(canUpdateRequirement || canDeleteRequirement) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8 shrink-0 -mr-1.5 -mt-1'
+                      aria-label='Acciones de requisito'
+                    >
+                      <MoreVertical className='h-4 w-4' />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    {canUpdateRequirement && (
+                      <DropdownMenuItem onClick={() => openModal(req)}>
+                        <Pencil className='mr-2 h-4 w-4' />
+                        Editar
+                      </DropdownMenuItem>
+                    )}
+                    {canUpdateRequirement && canDeleteRequirement && (
+                      <DropdownMenuSeparator />
+                    )}
+                    {canDeleteRequirement && (
+                      <DropdownMenuItem
+                        className='text-destructive focus:text-destructive'
+                        onClick={() => {
+                          setDeleteReq(req);
+                          setDeleteModalOpen(true);
+                        }}
+                      >
+                        <Trash2 className='mr-2 h-4 w-4' />
+                        Eliminar
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        )}
+        pagination={{
+          pageIndex,
+          pageCount,
+          pageSize,
+          totalCount,
+          onPageIndexChange: setPageIndex,
+          onPageSizeChange: setPageSize
+        }}
+      />
       {/* Modal for Add/Edit */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className='sm:max-w-[480px] p-0 overflow-hidden'>
-          {/* Enhanced Header */}
-          <div className={`p-6 pb-4 border-b ${editReq ? 'bg-amber-500/5' : 'bg-primary/5'}`}>
-            <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
-                  editReq
-                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'border-primary/20 bg-primary/10 text-primary'
-                }`}
-              >
-                {editReq ? (
-                  <ListChecks className='h-5 w-5' />
-                ) : (
-                  <Sparkles className='h-5 w-5' />
-                )}
-              </div>
-              <div className='flex flex-1 flex-col gap-1'>
-                <div className='flex items-center gap-2'>
-                  <DialogTitle className='text-lg font-semibold tracking-tight'>
-                    {editReq ? 'Editar Requisito' : 'Nuevo Requisito'}
-                  </DialogTitle>
-                  <Badge
-                    variant='outline'
-                    className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 ${
-                      editReq
-                        ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10'
-                        : 'border-primary/30 text-primary bg-primary/10'
-                    }`}
-                  >
-                    {editReq ? 'Edición' : 'Creación'}
-                  </Badge>
-                </div>
-                <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                  {editReq
-                    ? 'Actualiza los datos y obligatoriedad del requisito.'
-                    : 'Ingresa los datos para registrar un nuevo requisito de membresía.'}
-                </DialogDescription>
-              </div>
-            </DialogHeader>
-          </div>
+          <DialogHeader className='border-b bg-muted/20 px-6 py-4 text-left'>
+            <DialogTitle className='text-lg font-semibold tracking-tight'>
+              {editReq ? 'Editar Requisito' : 'Nuevo Requisito'}
+            </DialogTitle>
+            <DialogDescription className='text-xs text-muted-foreground'>
+              {editReq
+                ? 'Actualiza los datos y obligatoriedad del requisito.'
+                : 'Ingresa los datos para registrar un nuevo requisito de membresía.'}
+            </DialogDescription>
+          </DialogHeader>
 
           {/* Form Body */}
           <div className='p-6 pt-4'>
@@ -422,7 +443,7 @@ export default function RequirementsTable() {
                     </FormItem>
                   )}
                 />
-                <DialogFooter className='gap-2 sm:gap-0 pt-2 border-t mt-4'>
+                <DialogFooter className='gap-2 pt-4 border-t mt-4 mx-0 mb-0'>
                   <Button
                     type='button'
                     variant='outline'
@@ -430,11 +451,7 @@ export default function RequirementsTable() {
                   >
                     Cancelar
                   </Button>
-                  <Button
-                    type='submit'
-                    disabled={mutation.isPending}
-                    className={editReq ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}
-                  >
+                  <Button type='submit' disabled={mutation.isPending}>
                     {mutation.isPending ? (
                       <Loader2 className='mr-2 size-4 animate-spin' />
                     ) : editReq ? (

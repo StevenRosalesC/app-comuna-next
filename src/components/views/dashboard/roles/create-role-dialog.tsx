@@ -17,7 +17,6 @@ import { Switch } from '@/components/ui/switch';
 import { rolesService } from '@/services/roles';
 import { toast } from 'sonner';
 import {
-  Sparkles,
   Shield,
   Loader2,
   CheckCircle2,
@@ -160,35 +159,19 @@ export function CreateRoleDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className='sm:max-w-[650px] p-0 overflow-hidden max-h-[90vh] flex flex-col'>
-        {/* Header Banner */}
-        <div className='p-6 pb-4 border-b bg-primary/5 shrink-0'>
-          <DialogHeader className='flex flex-row items-center gap-3 space-y-0'>
-            <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs'>
-              <Sparkles className='h-5 w-5' />
-            </div>
-            <div className='flex flex-1 flex-col gap-1'>
-              <div className='flex items-center gap-2'>
-                <DialogTitle className='text-lg font-semibold tracking-tight'>
-                  Crear Nuevo Rol
-                </DialogTitle>
-                <Badge
-                  variant='outline'
-                  className='text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 border-primary/30 text-primary bg-primary/10'
-                >
-                  Creación
-                </Badge>
-              </div>
-              <DialogDescription className='text-xs text-muted-foreground leading-relaxed'>
-                Define el nombre del rol y configura sus privilegios de acceso para cada módulo.
-              </DialogDescription>
-            </div>
-          </DialogHeader>
-        </div>
+      <DialogContent className='sm:max-w-[650px] p-0 overflow-hidden max-h-[90dvh] flex flex-col gap-0'>
+        <DialogHeader className='border-b bg-muted/20 px-4 py-3.5 pr-10 sm:px-6 sm:py-4 text-left shrink-0'>
+          <DialogTitle className='text-base sm:text-lg font-semibold tracking-tight'>
+            Crear Nuevo Rol
+          </DialogTitle>
+          <DialogDescription className='text-xs text-muted-foreground'>
+            Define el nombre del rol y configura sus privilegios de acceso para cada módulo.
+          </DialogDescription>
+        </DialogHeader>
 
         {/* Scrollable Body */}
-        <form onSubmit={handleSubmit} className='flex flex-col flex-1 overflow-hidden'>
-          <div className='p-6 pt-4 space-y-5 overflow-y-auto flex-1'>
+        <form onSubmit={handleSubmit} className='flex flex-col flex-1 min-h-0 overflow-hidden'>
+          <div className='p-4 sm:p-6 pt-4 space-y-5 overflow-y-auto flex-1 min-h-0'>
             {/* Role Name Input */}
             <div className='space-y-1.5'>
               <label className='text-xs font-semibold'>
@@ -208,10 +191,10 @@ export function CreateRoleDialog({
             </div>
 
             {/* Quick Actions Bar */}
-            <div className='flex items-center justify-between border-y py-2.5 text-xs'>
+            <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-y py-2.5 text-xs'>
               <div className='flex items-center gap-2'>
                 <span className='font-medium text-foreground'>Permisos asignados:</span>
-                <Badge variant='secondary' className='text-[11px]'>
+                <Badge variant='secondary' className='text-[11px] tabular-nums'>
                   {totalSelectedCount} permisos
                 </Badge>
               </div>
@@ -313,7 +296,7 @@ export function CreateRoleDialog({
           </div>
 
           {/* Footer */}
-          <DialogFooter className='p-4 border-t bg-muted/20 shrink-0 gap-2 sm:gap-0'>
+          <DialogFooter className='px-4 py-3 sm:px-6 sm:py-4 border-t bg-muted/20 mx-0 mb-0 shrink-0 gap-2'>
             <Button
               type='button'
               variant='outline'

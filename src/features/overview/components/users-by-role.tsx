@@ -10,7 +10,7 @@ interface UsersByRoleProps {
   dateRange?: string;
 }
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+const COLORS = ['#0f766e', '#0284c7', '#6366f1', '#d97706', '#64748b', '#10b981'];
 
 export function UsersByRole({ dateRange }: UsersByRoleProps) {
   const { data, isLoading, isError } = useQuery<UsersByRole[]>({
@@ -60,9 +60,9 @@ export function UsersByRole({ dateRange }: UsersByRoleProps) {
       const data = payload[0];
       const percentage = ((data.value / totalUsers) * 100).toFixed(1);
       return (
-        <div className="bg-white p-3 border rounded-lg shadow-lg">
-          <p className="font-medium">{data.name}</p>
-          <p className="text-sm text-muted-foreground">
+        <div className="bg-popover text-popover-foreground p-2.5 border rounded-lg shadow-md">
+          <p className="font-medium text-xs">{data.name}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">
             {data.value} usuarios ({percentage}%)
           </p>
         </div>
@@ -76,7 +76,7 @@ export function UsersByRole({ dateRange }: UsersByRoleProps) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>Usuarios por rol</CardTitle>
-          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+          <div className="flex items-center space-x-2 text-sm text-muted-foreground tabular-nums">
             <Users className="h-4 w-4" />
             <span>Total: {totalUsers}</span>
           </div>

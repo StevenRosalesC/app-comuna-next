@@ -31,10 +31,10 @@ export default async function DashboardLayout({
       <KBar>
         <SidebarProvider defaultOpen={defaultOpen}>
           <AppSidebar />
-          <SidebarInset>
+          <SidebarInset className='min-w-0 overflow-x-clip'>
             <Header />
             {/* page main content */}
-            <div className='container mx-auto max-w-350 px-2 sm:px-4 pb-20 md:pb-4'>
+            <div className='container mx-auto w-full min-w-0 max-w-350 px-2 sm:px-4 pb-20 md:pb-4'>
               <ErrorBoundary>
                 <MobileErrorFallback>
                   {children}

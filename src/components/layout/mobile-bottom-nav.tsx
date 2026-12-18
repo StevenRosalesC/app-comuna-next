@@ -65,7 +65,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label='Navegación móvil'
-      className='fixed bottom-0 left-0 right-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden select-none'
+      className='fixed bottom-0 left-0 right-0 z-40 w-full max-w-[100vw] overflow-hidden border-t border-border/80 bg-background/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden select-none'
       style={{ WebkitTapHighlightColor: 'transparent' }}
     >
       <div className='flex h-14 items-center justify-around px-1'>

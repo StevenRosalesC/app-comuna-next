@@ -143,6 +143,14 @@
     }
   }
 }
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+}
+
 @layer utilities {
   .min-h-screen {
     min-height: 100vh; /* Fallback */

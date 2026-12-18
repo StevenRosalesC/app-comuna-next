@@ -28,6 +28,8 @@ Aplicación web para gestionar una comunidad rural. Combina un sitio público (i
 
 ![Resumen (claro)](docs/screenshots/dashboard-overview-light.png)
 
+![Mapa catastral de terrenos (claro)](docs/screenshots/dashboard-land-plots-light.png)
+
 ![Personas (claro)](docs/screenshots/dashboard-persons-light.png)
 
 ![Colectas (claro)](docs/screenshots/dashboard-collections-light.png)

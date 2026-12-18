@@ -88,8 +88,30 @@ export const DataTable = ({
         <Badge variant="secondary">Comunero Inactivo</Badge>
       );
     }
+
+    if (person.membershipStatus === true) {
+      return (
+        <Badge
+          variant="outline"
+          className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+        >
+          Comunero Activo
+        </Badge>
+      );
+    }
+
+    if (person.membershipStatus === false) {
+      return <Badge variant="secondary">Comunero Inactivo</Badge>;
+    }
+
     return <Badge variant="outline">No Comunero</Badge>;
   };
+
+  const getNeighborhoodName = (person: any) =>
+    person.neighborhoodName || person.neighborhood?.neighborhoodName || null;
+
+  const getMemberId = (person: any) =>
+    person.members?.[0]?.memberId || person.memberId || null;
 
   const getDisabilityStatus = (person: any) => {
     if (person.hasDisability) {
@@ -112,8 +134,9 @@ export const DataTable = ({
   };
 
   const handleViewDetails = (person: any) => {
-    if (person.members && person.members.length > 0) {
-      window.open(`/dashboard/members/${person.members[0].memberId}`, '_blank');
+    const memberId = getMemberId(person);
+    if (memberId) {
+      window.open(`/dashboard/members/${memberId}`, '_blank');
     }
   };
 
@@ -212,7 +235,7 @@ export const DataTable = ({
               {
                 id: 'neighborhood',
                 header: 'Barrio',
-                cell: (person) => person.neighborhood?.neighborhoodName || 'N/A'
+                cell: (person) => getNeighborhoodName(person) || 'N/A'
               },
               {
                 id: 'membership',
@@ -234,7 +257,7 @@ export const DataTable = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => handleViewDetails(person)}
-                    disabled={!person.members || person.members.length === 0}
+                    disabled={!getMemberId(person)}
                     title="Ver comunero"
                   >
                     <Eye className="h-4 w-4" />
@@ -243,7 +266,7 @@ export const DataTable = ({
               }
             ]}
             renderMobileCard={(person) => {
-              const hasMember = person.members && person.members.length > 0;
+              const hasMember = Boolean(getMemberId(person));
               const isExpanded = !!expandedCards[person.personId];
               return (
                 <Collapsible
@@ -263,7 +286,7 @@ export const DataTable = ({
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         {getMembershipStatus(person)}
                         <Badge variant="outline" className="text-xs font-normal">
-                          {person.neighborhood?.neighborhoodName || 'Sin barrio'}
+                          {getNeighborhoodName(person) || 'Sin barrio'}
                         </Badge>
                       </div>
                     </div>

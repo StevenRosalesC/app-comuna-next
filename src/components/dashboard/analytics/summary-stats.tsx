@@ -41,18 +41,16 @@ export const SummaryStats = ({ summary }: SummaryStatsProps) => {
   ];
 
   return (
-    <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y lg:divide-y-0 lg:divide-x rounded-xl border bg-card overflow-hidden'>
+    <div className='grid grid-cols-3 lg:grid-cols-6 gap-px bg-border rounded-xl border overflow-hidden'>
       {stats.map((stat, index) => (
         <div
           key={index}
-          className={`p-4 space-y-1 ${index % 2 === 1 ? 'border-l sm:border-l-0' : ''} ${
-            index % 3 !== 0 ? 'sm:border-l lg:border-l-0' : ''
-          }`}
+          className='bg-card p-2.5 sm:p-4 space-y-0.5 sm:space-y-1 min-w-0'
         >
-          <span className='text-xs font-medium text-muted-foreground block truncate'>
+          <span className='text-[11px] sm:text-xs font-medium text-muted-foreground block truncate'>
             {stat.title}
           </span>
-          <p className='text-lg sm:text-xl font-bold tracking-tight tabular-nums text-foreground'>
+          <p className='text-base sm:text-xl font-bold tracking-tight tabular-nums text-foreground truncate'>
             {stat.value}
           </p>
         </div>

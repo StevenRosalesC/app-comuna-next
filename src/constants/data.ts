@@ -94,7 +94,7 @@ export const navItems: NavItem[] = [
     shortcut: ['r', 'r']
   },
   {
-    title: 'Lista de personas',
+    title: 'Analítica y Reportes',
     url: '/dashboard/analytics',
     icon: 'barChart3',
     isActive: false,

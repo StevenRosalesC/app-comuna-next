@@ -7,7 +7,23 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Database, Filter, RotateCcw } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
+import {
+  ChevronDown,
+  Database,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Filter,
+  RotateCcw,
+  Settings
+} from 'lucide-react';
 import { useInitialAnalytics, useAnalytics, useFilterOptions } from '@/hooks/useAnalytics';
 import { AnalyticsQuery, PaginationParams } from '@/services/analytics';
 import { SummaryStats } from './summary-stats';
@@ -24,14 +40,14 @@ import { toast } from 'sonner';
 
 // QuickActions component for analytics
 const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => void }) => (
-  <div className="flex flex-wrap items-center gap-2">
-    <span className="text-xs font-medium text-muted-foreground mr-1">
-      Filtros rápidos:
+  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+    <span className="shrink-0 text-xs font-medium text-muted-foreground mr-1">
+      Rápidos:
     </span>
     <Button
       variant="outline"
       size="sm"
-      className="h-8 text-xs rounded-full"
+      className="h-8 shrink-0 text-xs rounded-full"
       onClick={() => onSelect({ membershipFilter: { status: 'active' } })}
     >
       Comuneros activos
@@ -39,7 +55,7 @@ const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => voi
     <Button
       variant="outline"
       size="sm"
-      className="h-8 text-xs rounded-full"
+      className="h-8 shrink-0 text-xs rounded-full"
       onClick={() => onSelect({ disabilityFilter: { hasDisability: true } })}
     >
       Con discapacidad
@@ -47,7 +63,7 @@ const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => voi
     <Button
       variant="outline"
       size="sm"
-      className="h-8 text-xs rounded-full"
+      className="h-8 shrink-0 text-xs rounded-full"
       onClick={() => onSelect({ financialFilter: { feeStatus: 'PENDING' } })}
     >
       Cuotas pendientes
@@ -55,7 +71,7 @@ const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => voi
     <Button
       variant="outline"
       size="sm"
-      className="h-8 text-xs rounded-full"
+      className="h-8 shrink-0 text-xs rounded-full"
       onClick={() => onSelect({ requirementsFilter: { allApproved: true } })}
     >
       Requisitos aprobados
@@ -130,6 +146,7 @@ function buildExcelExportFilters({
 export const SuperDataTable = () => {
   // State for view mode (initial vs filtered)
   const [viewMode, setViewMode] = useState<'initial' | 'filtered'>('initial');
+  const [exportDialogMode, setExportDialogMode] = useState<'pdf' | 'excel' | 'options' | null>(null);
   const didRestoreFromUrl = useRef(false);
 
   // State for pagination
@@ -413,17 +430,18 @@ export const SuperDataTable = () => {
     <PageContainer scrollable>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-2">
           <Heading
-            title="Lista de personas"
-            description="Comuna Bambil Collao — Consulta, filtra y exporta el padrón de personas."
+            title="Analítica y Reportes"
+            description="Consulta el padrón de personas, segmenta por demografía, estado de cuotas o discapacidad y exporta reportes personalizados en PDF o Excel."
           />
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="flex items-center gap-1.5 tabular-nums h-7 px-2.5">
-              <Database className="h-3.5 w-3.5 text-muted-foreground" />
-              {currentCount.toLocaleString()} registros
-            </Badge>
-          </div>
+          <Badge
+            variant="outline"
+            className="flex shrink-0 items-center gap-1.5 tabular-nums h-7 px-2.5 text-xs"
+          >
+            <Database className="h-3.5 w-3.5 text-muted-foreground" />
+            {currentCount.toLocaleString()} {currentCount === 1 ? 'registro' : 'registros'}
+          </Badge>
         </div>
         <Separator />
 
@@ -433,49 +451,74 @@ export const SuperDataTable = () => {
         )}
 
         {/* Quick Actions & Export Toolbar */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <QuickActions onSelect={handleQuickAction} />
 
-          <div className="flex flex-wrap gap-2 items-center">
-            <ExportNameDialog
-              onExport={handleExport}
-              defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-              type="pdf"
-            >
-              <Button variant="default" size="sm" className="h-8 text-xs">
-                Exportar PDF
-              </Button>
-            </ExportNameDialog>
-            <ExportNameDialog
-              onExport={handleExport}
-              defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-              type="excel"
-            >
-              <Button variant="secondary" size="sm" className="h-8 text-xs">
-                Exportar Excel
-              </Button>
-            </ExportNameDialog>
-            <AnalyticsExportDialog
-              tableType="persons"
-              title={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
-              sorting={{ field: currentSort.field, direction: currentSort.order }}
-              searchTerm={paginationParams.search}
-              viewMode={viewMode}
-              analyticsFilters={filterParams}
-              currentData={currentData}
-              totalCount={currentCount}
-            />
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="default" size="sm" className="h-8 text-xs flex-1 sm:flex-none">
+                  <Download className="h-3.5 w-3.5 mr-1.5" />
+                  Exportar
+                  <ChevronDown className="h-3.5 w-3.5 ml-1.5 opacity-80" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={() => setExportDialogMode('pdf')}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Exportar PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setExportDialogMode('excel')}>
+                  <FileSpreadsheet className="h-4 w-4 mr-2" />
+                  Exportar Excel
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setExportDialogMode('options')}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Exportar con opciones...
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button
               variant="outline"
               size="sm"
-              className="h-8 text-xs"
+              className="h-8 text-xs shrink-0"
               onClick={() => refetchAnalytics()}
               title="Recargar datos"
             >
-              <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-              Recargar
+              <RotateCcw className="h-3.5 w-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">Recargar</span>
             </Button>
           </div>
+
+          <ExportNameDialog
+            open={exportDialogMode === 'pdf'}
+            onOpenChange={(open) => !open && setExportDialogMode(null)}
+            onExport={handleExport}
+            defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+            type="pdf"
+          />
+          <ExportNameDialog
+            open={exportDialogMode === 'excel'}
+            onOpenChange={(open) => !open && setExportDialogMode(null)}
+            onExport={handleExport}
+            defaultTitle={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+            type="excel"
+          />
+          <AnalyticsExportDialog
+            open={exportDialogMode === 'options'}
+            onOpenChange={(open) => !open && setExportDialogMode(null)}
+            hideTrigger
+            tableType="persons"
+            title={`Reporte de Análisis - ${viewMode === 'filtered' ? 'Datos Filtrados' : 'Todos los Datos'}`}
+            sorting={{ field: currentSort.field, direction: currentSort.order }}
+            searchTerm={paginationParams.search}
+            viewMode={viewMode}
+            analyticsFilters={filterParams}
+            currentData={currentData}
+            totalCount={currentCount}
+          />
         </div>
 
         {/* View Mode Toggle */}

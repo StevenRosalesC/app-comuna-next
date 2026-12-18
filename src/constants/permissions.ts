@@ -46,6 +46,7 @@ export enum ValidActions {
   READ_HISTORY_PAYMENTS = 'read_history_payments',
   CREATE_PAYMENT = 'create_payment',
   DELETE_PAYMENT = 'delete_payment',
+  WAIVE_FEE = 'waive_fee',
   CREATE_INCOME = 'create_income',
   CREATE_EXPENSE = 'create_expense',
   READ_INCOME = 'read_income',
@@ -138,6 +139,7 @@ export const modulesPermissions: ModulePermissionConfig[] = [
       ValidActions.READ_DOCUMENTS,
       ValidActions.READ_HISTORY_PAYMENTS,
       ValidActions.CREATE_PAYMENT,
+      ValidActions.WAIVE_FEE
     ],
     label: 'Comuneros'
   },

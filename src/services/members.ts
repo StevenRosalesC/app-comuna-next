@@ -13,6 +13,9 @@ export interface MemberFeeStatus {
   status: string;
   year: number;
   lastPaymentDate: string | null;
+  waivedAt?: string | null;
+  waivedReason?: string | null;
+  waivedBy?: string | null;
 }
 
 export interface MemberFeesStatusResponse {
@@ -112,6 +115,28 @@ export const getMemberFeePayments = async (
 ): Promise<MemberFeePaymentsResponse> => {
   const { data } = await apiCommunity.get<MemberFeePaymentsResponse>(
     `/members/${memberId}/fees/${memberFeeId}/payments`
+  );
+  return data;
+};
+
+/**
+ * Waives a pending annual fee for a member with audit metadata
+ */
+export const waiveMemberFee = async (
+  memberId: string,
+  memberFeeId: string,
+  reason: string
+): Promise<{
+  memberFeeId: string;
+  feeName: string;
+  status: string;
+  waivedAt: string;
+  waivedReason: string;
+  waivedBy: string | null;
+}> => {
+  const { data } = await apiCommunity.patch(
+    `/members/${memberId}/fees/${memberFeeId}/waive`,
+    { reason }
   );
   return data;
 };

@@ -13,8 +13,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cashRegisterService } from '@/services/cash-register';
 import { invoicingService } from '@/services/invoicing';
 import { receiptsService } from '@/services/receipts';
-import { getMemberFeesStatus, MemberFeeStatus } from '@/services/members';
+import { getMemberFeesStatus, MemberFeeStatus, waiveMemberFee } from '@/services/members';
 import { useMemberQueries } from '@/hooks/use-member-queries';
+import { usePermission } from '@/hooks/usePermission';
+import { ValidActions, ValidModules } from '@/constants/permissions';
 import { toast } from 'sonner';
 import { AxiosError } from 'axios';
 import { Member } from '@/interfaces/members';
@@ -26,12 +28,15 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
   DialogClose
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Download, DollarSign, CheckCircle } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Download, DollarSign, CheckCircle, Ban, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 
@@ -53,6 +58,12 @@ export default function MemberPayment({ member }: MemberPaymentProps) {
     invoiceId: string;
   } | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [waiveTarget, setWaiveTarget] = useState<MemberFeeStatus | null>(null);
+  const [waiveReason, setWaiveReason] = useState('');
+
+  const canWaiveFee = usePermission(ValidModules.MEMBERS, [
+    ValidActions.WAIVE_FEE
+  ]);
 
   const { data: activeCashRegister, isLoading: isLoadingCashRegister } =
     useQuery({
@@ -75,6 +86,39 @@ export default function MemberPayment({ member }: MemberPaymentProps) {
         fee.amountDue > fee.amountPaid
     );
   }, [feesStatus]);
+
+  const waivedFees = useMemo(() => {
+    if (!feesStatus?.fees) return [];
+    return feesStatus.fees.filter(
+      (fee: MemberFeeStatus) => fee.status === 'WAIVED'
+    );
+  }, [feesStatus]);
+
+  const waiveMutation = useMutation({
+    mutationFn: ({
+      memberFeeId,
+      reason
+    }: {
+      memberFeeId: string;
+      reason: string;
+    }) => waiveMemberFee(member.memberId, memberFeeId, reason),
+    onSuccess: () => {
+      toast.success('Cuota exonerada correctamente.');
+      if (waiveTarget) {
+        setPayments((prev) =>
+          prev.filter((p) => p.memberFeeId !== waiveTarget.memberFeeId)
+        );
+      }
+      setWaiveTarget(null);
+      setWaiveReason('');
+      invalidateAllMemberQueries();
+    },
+    onError: (error: AxiosError<{ message: string }>) => {
+      toast.error(
+        error.response?.data?.message || 'Error al exonerar la cuota.'
+      );
+    }
+  });
 
   const createInvoiceMutation = useMutation({
     mutationFn: invoicingService.createInvoice,
@@ -188,19 +232,70 @@ export default function MemberPayment({ member }: MemberPaymentProps) {
     return 'partial';
   };
 
-  if (pendingFees.length === 0) {
+  const renderWaivedFeesSection = () => {
+    if (waivedFees.length === 0) return null;
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Pagos de Cuotas</CardTitle>
+      <Card className='mt-4'>
+        <CardHeader className='pb-3'>
+          <CardTitle className='text-sm font-semibold'>
+            Cuotas exoneradas ({waivedFees.length})
+          </CardTitle>
+          <CardDescription className='text-xs'>
+            Registro histórico de cuotas exoneradas con responsable y motivo.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle className="h-4 w-4 text-green-500" />
-            <p>El comunero no tiene cuotas pendientes de pago.</p>
-          </div>
+        <CardContent className='space-y-2.5'>
+          {waivedFees.map((fee) => (
+            <div
+              key={fee.memberFeeId}
+              className='flex flex-col gap-1.5 rounded-lg border bg-muted/20 p-3 text-xs sm:flex-row sm:items-center sm:justify-between'
+            >
+              <div className='space-y-0.5'>
+                <div className='flex items-center gap-2'>
+                  <span className='font-semibold text-foreground'>
+                    {fee.feeName}
+                  </span>
+                  <Badge variant='secondary' className='text-[10px]'>
+                    Exonerada
+                  </Badge>
+                </div>
+                {fee.waivedReason && (
+                  <p className='text-muted-foreground'>
+                    Motivo: {fee.waivedReason}
+                  </p>
+                )}
+              </div>
+              <div className='text-muted-foreground sm:text-right'>
+                {fee.waivedBy && <p>Por: {fee.waivedBy}</p>}
+                {fee.waivedAt && (
+                  <p className='tabular-nums'>
+                    {new Date(fee.waivedAt).toLocaleDateString('es-ES')}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
         </CardContent>
       </Card>
+    );
+  };
+
+  if (pendingFees.length === 0) {
+    return (
+      <>
+        <Card>
+          <CardHeader>
+            <CardTitle>Pagos de Cuotas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CheckCircle className="h-4 w-4 text-green-500" />
+              <p>El comunero no tiene cuotas pendientes de pago.</p>
+            </div>
+          </CardContent>
+        </Card>
+        {renderWaivedFeesSection()}
+      </>
     );
   }
 
@@ -327,6 +422,22 @@ export default function MemberPayment({ member }: MemberPaymentProps) {
                           >
                             Máximo
                           </Button>
+                          {canWaiveFee && fee.status === 'PENDING' && fee.amountPaid === 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setWaiveTarget(fee);
+                                setWaiveReason('');
+                              }}
+                              className="text-xs text-muted-foreground hover:text-destructive"
+                              title="Exonerar esta cuota"
+                            >
+                              <Ban className="h-3.5 w-3.5 mr-1" />
+                              Exonerar
+                            </Button>
+                          )}
                         </div>
 
                         {payment && payment.amountToPay > 0 && (
@@ -439,6 +550,69 @@ export default function MemberPayment({ member }: MemberPaymentProps) {
           </CardContent>
         </Card>
       )}
+
+      {renderWaivedFeesSection()}
+
+      <Dialog
+        open={!!waiveTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setWaiveTarget(null);
+            setWaiveReason('');
+          }
+        }}
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>Exonerar cuota anual</DialogTitle>
+            <DialogDescription>
+              Esta acción marcará la cuota <strong>{waiveTarget?.feeName}</strong> como exonerada y registrará tu usuario y el motivo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='space-y-2 py-2'>
+            <Label htmlFor='waive-reason'>Motivo de exoneración *</Label>
+            <Textarea
+              id='waive-reason'
+              placeholder='Ej. Ingreso posterior al cierre de año / Acuerdo de asamblea...'
+              value={waiveReason}
+              onChange={(e) => setWaiveReason(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <DialogFooter className='gap-2 sm:gap-0'>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => {
+                setWaiveTarget(null);
+                setWaiveReason('');
+              }}
+              disabled={waiveMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type='button'
+              variant='destructive'
+              disabled={
+                waiveMutation.isPending || waiveReason.trim().length < 3
+              }
+              onClick={() => {
+                if (!waiveTarget) return;
+                waiveMutation.mutate({
+                  memberFeeId: waiveTarget.memberFeeId,
+                  reason: waiveReason.trim()
+                });
+              }}
+            >
+              {waiveMutation.isPending && (
+                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+              )}
+              Confirmar exoneración
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

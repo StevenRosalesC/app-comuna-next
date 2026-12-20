@@ -6,6 +6,7 @@ import { dashboardService, type MemberOverdueFee } from '@/services/dashboard';
 import { Calendar, User, AlertTriangle, DollarSign, BadgeAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
+import { addMonths, differenceInDays, differenceInMonths, startOfDay } from 'date-fns';
 import Link from 'next/link';
 
 interface MembersOverdueFeesProps {
@@ -81,7 +82,8 @@ export function MembersOverdueFees({ limit = 5, dateRange }: MembersOverdueFeesP
     return new Date(dateString).toLocaleDateString('es-ES', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      timeZone: 'UTC'
     });
   };
 
@@ -105,12 +107,49 @@ export function MembersOverdueFees({ limit = 5, dateRange }: MembersOverdueFeesP
     }
   };
 
-  const getDaysOverdue = (dueDate: string) => {
-    const due = new Date(dueDate);
-    const today = new Date();
-    const diffTime = today.getTime() - due.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays > 0 ? diffDays : 0;
+  const formatOverdueDuration = (dueDateString: string): string | null => {
+    const dueStart = startOfDay(new Date(dueDateString));
+    const todayStart = startOfDay(new Date());
+    const totalDays = differenceInDays(todayStart, dueStart);
+    if (totalDays <= 0) return null;
+
+    const totalMonths = differenceInMonths(todayStart, dueStart);
+    if (totalMonths >= 12) {
+      const years = Math.floor(totalMonths / 12);
+      const remMonths = totalMonths % 12;
+      const yearLabel = `${years} ${years === 1 ? 'año' : 'años'}`;
+      if (remMonths > 0) {
+        return `${yearLabel} y ${remMonths} ${remMonths === 1 ? 'mes' : 'meses'} de atraso`;
+      }
+      return `${yearLabel} de atraso`;
+    }
+
+    if (totalMonths >= 1) {
+      const afterMonths = addMonths(dueStart, totalMonths);
+      const remDays = Math.max(0, differenceInDays(todayStart, afterMonths));
+      const remWeeks = Math.floor(remDays / 7);
+      const leftoverDays = remDays % 7;
+      const monthLabel = `${totalMonths} ${totalMonths === 1 ? 'mes' : 'meses'}`;
+      if (remWeeks > 0) {
+        return `${monthLabel} y ${remWeeks} ${remWeeks === 1 ? 'semana' : 'semanas'} de atraso`;
+      }
+      if (leftoverDays > 0) {
+        return `${monthLabel} y ${leftoverDays} ${leftoverDays === 1 ? 'día' : 'días'} de atraso`;
+      }
+      return `${monthLabel} de atraso`;
+    }
+
+    if (totalDays >= 7) {
+      const weeks = Math.floor(totalDays / 7);
+      const remDays = totalDays % 7;
+      const weekLabel = `${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`;
+      if (remDays > 0) {
+        return `${weekLabel} y ${remDays} ${remDays === 1 ? 'día' : 'días'} de atraso`;
+      }
+      return `${weekLabel} de atraso`;
+    }
+
+    return `${totalDays} ${totalDays === 1 ? 'día' : 'días'} de atraso`;
   };
 
   return (
@@ -124,7 +163,7 @@ export function MembersOverdueFees({ limit = 5, dateRange }: MembersOverdueFeesP
       <CardContent>
         <div className="space-y-4">
           {members.map((member, index) => {
-            const daysOverdue = getDaysOverdue(member.dueDate);
+            const overdueLabel = formatOverdueDuration(member.dueDate);
             return (
               <div
                 key={index}
@@ -147,11 +186,11 @@ export function MembersOverdueFees({ limit = 5, dateRange }: MembersOverdueFeesP
                         {formatAmount(member.amountDue)}
                       </span>
                     </div>
-                    {daysOverdue > 0 && (
+                    {overdueLabel && (
                       <div className="flex items-center space-x-2">
                         <AlertTriangle className="h-3 w-3 text-orange-500" />
                         <span className="text-xs text-orange-600">
-                          {daysOverdue} días de atraso
+                          {overdueLabel}
                         </span>
                       </div>
                     )}

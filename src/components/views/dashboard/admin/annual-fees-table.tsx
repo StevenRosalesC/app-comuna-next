@@ -73,7 +73,8 @@ const formSchema = z.object({
   description: z.string(),
   amount: z.number().min(0, { message: 'El monto no puede ser negativo' }),
   status: z.boolean(),
-  year: z.number().int().min(2000, { message: 'Año no válido' })
+  year: z.number().int().min(2000, { message: 'Año no válido' }),
+  dueDate: z.string().optional()
 });
 
 type FormValue = z.infer<typeof formSchema>;
@@ -111,7 +112,8 @@ export default function AnnualFeesTable() {
       description: '',
       amount: 0,
       status: true,
-      year: new Date().getFullYear()
+      year: new Date().getFullYear(),
+      dueDate: `${new Date().getFullYear()}-12-31`
     }
   });
 
@@ -192,22 +194,30 @@ export default function AnnualFeesTable() {
         description: fee.description || '',
         amount: fee.amount,
         status: fee.status,
-        year: fee.year
+        year: fee.year,
+        dueDate: fee.dueDate
+          ? new Date(fee.dueDate).toISOString().slice(0, 10)
+          : `${fee.year}-12-31`
       });
     } else {
+      const currentYear = new Date().getFullYear();
       form.reset({
         name: '',
         description: '',
         amount: 0,
         status: true,
-        year: new Date().getFullYear()
+        year: currentYear,
+        dueDate: `${currentYear}-12-31`
       });
     }
     setModalOpen(true);
   };
 
   const onSubmit = (values: FormValue) => {
-    mutation.mutate(values);
+    mutation.mutate({
+      ...values,
+      dueDate: values.dueDate || undefined
+    });
   };
 
   const handleDeleteConfirm = () => {
@@ -309,6 +319,20 @@ export default function AnnualFeesTable() {
             header: 'Año',
             cellClassName: 'tabular-nums',
             cell: (fee) => fee.year
+          },
+          {
+            id: 'dueDate',
+            header: 'Vencimiento',
+            cellClassName: 'tabular-nums text-xs text-muted-foreground',
+            cell: (fee) =>
+              fee.dueDate
+                ? new Date(fee.dueDate).toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'UTC'
+                  })
+                : `31 dic ${fee.year}`
           },
           {
             id: 'actions',
@@ -569,6 +593,25 @@ export default function AnnualFeesTable() {
                     )}
                   />
                 </div>
+                <FormField
+                  control={form.control}
+                  name='dueDate'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className='text-xs font-semibold'>
+                        Fecha de vencimiento
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type='date'
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name='status'

@@ -34,6 +34,7 @@ const nextConfig = {
       parseImageRemotePatterns()
   },
   reactStrictMode: false,
+  poweredByHeader: false,
   transpilePackages: ['shiki'],
   output: process.env.NODE_ENV !== 'production' ? undefined : 'standalone',
   experimental: {
@@ -41,7 +42,46 @@ const nextConfig = {
     cpus: 1
   },
   async headers() {
+    const securityHeaders = [
+      {
+        key: 'X-Content-Type-Options',
+        value: 'nosniff'
+      },
+      {
+        key: 'X-Frame-Options',
+        value: 'SAMEORIGIN'
+      },
+      {
+        key: 'Referrer-Policy',
+        value: 'strict-origin-when-cross-origin'
+      },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=(self)'
+      },
+      {
+        key: 'X-DNS-Prefetch-Control',
+        value: 'on'
+      },
+      {
+        key: 'Content-Security-Policy',
+        value: "frame-ancestors 'self'"
+      },
+      ...(process.env.NODE_ENV === 'production'
+        ? [
+            {
+              key: 'Strict-Transport-Security',
+              value: 'max-age=31536000; includeSubDomains'
+            }
+          ]
+        : [])
+    ];
+
     return [
+      {
+        source: '/(.*)',
+        headers: securityHeaders
+      },
       {
         source: '/maps/:path*',
         headers: [

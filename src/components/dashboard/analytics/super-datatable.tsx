@@ -40,7 +40,7 @@ import { toast } from 'sonner';
 
 // QuickActions component for analytics
 const QuickActions = ({ onSelect }: { onSelect: (filters: AnalyticsQuery) => void }) => (
-  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+  <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible">
     <span className="shrink-0 text-xs font-medium text-muted-foreground mr-1">
       Rápidos:
     </span>

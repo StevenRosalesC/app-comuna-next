@@ -8,9 +8,9 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@11.20.0 --activate
 
-FROM base AS deps
+FROM base AS builder
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
@@ -18,10 +18,6 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store && \
     pnpm i --frozen-lockfile
 
-FROM base AS builder
-WORKDIR /app
-
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Build arguments received from deployment (Dokploy / EasyPanel / Docker build args)

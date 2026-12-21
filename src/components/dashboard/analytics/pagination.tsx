@@ -69,7 +69,7 @@ export const Pagination = ({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3">
         <div className="flex items-center gap-2">
           <p className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">Filas:</p>
           <Select

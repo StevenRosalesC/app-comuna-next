@@ -51,6 +51,7 @@ export const ACTIONS_TRANSLATIONS: Record<string, string> = {
   read_history_payments: 'Ver historial de pagos',
   create_payment: 'Crear pago',
   delete_payment: 'Eliminar pago',
+  waive_fee: 'Exonerar cuota',
   read_requirements: 'Ver requisitos',
   read_annual_fee: 'Ver cuota anual',
   read_document_type: 'Ver tipo de documento',

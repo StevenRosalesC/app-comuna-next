@@ -1,4 +1,5 @@
 'use client';
+
 import { login } from '@/app/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,13 +18,13 @@ import { useTransition, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import * as z from 'zod';
-import { Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
-  email: z.string().email({ message: 'Enter a valid email address' }),
+  email: z.string().email({ message: 'Ingresa un correo electrónico válido' }),
   password: z
     .string()
-    .min(6, { message: 'Password must be at least 6 characters' })
+    .min(6, { message: 'La contraseña debe tener al menos 6 caracteres' })
 });
 
 type UserFormValue = z.infer<typeof formSchema>;
@@ -34,13 +35,12 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const defaultValues = {
-    email: '',
-    password: ''
-  };
   const form = useForm<UserFormValue>({
     resolver: zodResolver(formSchema),
-    defaultValues
+    defaultValues: {
+      email: '',
+      password: ''
+    }
   });
 
   const onSubmit = async (data: UserFormValue) => {
@@ -53,16 +53,18 @@ export default function LoginForm() {
         const result = await login(formData);
 
         if (!result.ok) {
-          const errorMessage = result.error || 'Login failed. Please try again.';
+          const errorMessage =
+            result.error || 'Credenciales incorrectas. Inténtalo de nuevo.';
           setError(errorMessage);
           toast.error(errorMessage);
           return;
         }
-        console.log(result);
-        toast.success('Login successful');
+
+        toast.success('Sesión iniciada correctamente');
         router.push('/dashboard/overview');
-      } catch (err) {
-        const errorMessage = 'An unexpected error occurred. Please try again.';
+      } catch {
+        const errorMessage =
+          'Ocurrió un error inesperado. Por favor inténtalo de nuevo.';
         setError(errorMessage);
         toast.error(errorMessage);
       }
@@ -70,85 +72,104 @@ export default function LoginForm() {
   };
 
   return (
-    <>
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className='w-full space-y-2'
-        >
-          {error && (
-            <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-              {error}
-            </div>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className='w-full space-y-4'>
+        {error && (
+          <div
+            role='alert'
+            className='flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive'
+          >
+            <AlertCircle className='mt-0.5 h-4 w-4 shrink-0' />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <FormField
+          control={form.control}
+          name='email'
+          render={({ field }) => (
+            <FormItem className='space-y-1.5'>
+              <FormLabel className='text-xs font-medium'>
+                Correo electrónico
+              </FormLabel>
+              <FormControl>
+                <Input
+                  type='email'
+                  autoComplete='email'
+                  placeholder='usuario@comuna.local'
+                  className='h-10'
+                  disabled={loading}
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-          <FormField
-            control={form.control}
-            name='email'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Correo</FormLabel>
-                <FormControl>
+        />
+
+        <FormField
+          control={form.control}
+          name='password'
+          render={({ field }) => (
+            <FormItem className='space-y-1.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <FormLabel className='text-xs font-medium'>Contraseña</FormLabel>
+                <Link
+                  href='/auth/forgot-password'
+                  className='text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+              <FormControl>
+                <div className='relative'>
                   <Input
-                    type='email'
-                    placeholder='Enter your email...'
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete='current-password'
+                    placeholder='••••••••'
+                    className='h-10 pr-10'
                     disabled={loading}
                     {...field}
                   />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='password'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contraseña</FormLabel>
-                <FormControl>
-                  <div className='relative'>
-                    <Input
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder='******'
-                      disabled={loading}
-                      {...field}
-                    />
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='sm'
-                      className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent'
-                      onClick={() => setShowPassword(!showPassword)}
-                      disabled={loading}
-                    >
-                      {showPassword ? (
-                        <EyeOff className='h-4 w-4 text-muted-foreground' />
-                      ) : (
-                        <Eye className='h-4 w-4 text-muted-foreground' />
-                      )}
-                      <span className='sr-only'>
-                        {showPassword
-                          ? 'Ocultar contraseña'
-                          : 'Mostrar contraseña'}
-                      </span>
-                    </Button>
-                  </div>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <Link
-            href='/auth/forgot-password'
-            className='text-end text-sm text-muted-foreground'
-          >
-            ¿Olvidaste tu contraseña?
-          </Link>
-          <Button disabled={loading} className='ml-auto w-full' type='submit'>
-            {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
-          </Button>
-        </form>
-      </Form>
-    </>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    className='absolute right-0 top-0 h-10 w-10 text-muted-foreground hover:bg-transparent hover:text-foreground'
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    disabled={loading}
+                    aria-label={
+                      showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className='h-4 w-4' />
+                    ) : (
+                      <Eye className='h-4 w-4' />
+                    )}
+                  </Button>
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button
+          disabled={loading}
+          className='h-10 w-full font-semibold'
+          type='submit'
+        >
+          {loading ? (
+            <>
+              <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+              Iniciando sesión...
+            </>
+          ) : (
+            'Iniciar sesión'
+          )}
+        </Button>
+      </form>
+    </Form>
   );
 }

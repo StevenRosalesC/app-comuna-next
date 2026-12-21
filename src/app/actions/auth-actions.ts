@@ -28,7 +28,7 @@ export async function login(formData: FormData) {
     );
 
     if (!response?.token) {
-      return { ok: false, error: 'Invalid credentials' };
+      return { ok: false, error: 'Credenciales inválidas.' };
     }
 
     const token = response.token;
@@ -44,13 +44,13 @@ export async function login(formData: FormData) {
 
     // Return specific error message based on the error
     if (error.response?.status === 401) {
-      return { ok: false, error: 'Invalid email or password' };
+      return { ok: false, error: 'Correo electrónico o contraseña incorrectos.' };
     } else if (error.response?.status === 400) {
-      return { ok: false, error: 'Invalid request data' };
+      return { ok: false, error: 'Datos de inicio de sesión inválidos.' };
     } else if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-      return { ok: false, error: 'Unable to connect to server' };
+      return { ok: false, error: 'No se pudo conectar con el servidor.' };
     } else {
-      return { ok: false, error: 'An unexpected error occurred' };
+      return { ok: false, error: 'Ocurrió un error inesperado. Inténtalo de nuevo.' };
     }
   }
 }

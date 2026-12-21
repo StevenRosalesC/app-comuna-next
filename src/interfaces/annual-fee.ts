@@ -5,6 +5,7 @@ export interface AnnualFee {
   amount: number;
   status: boolean;
   year: number;
+  dueDate?: string | null;
 }
 
 export type CreateAnnualFee = Omit<AnnualFee, 'feeId'>;

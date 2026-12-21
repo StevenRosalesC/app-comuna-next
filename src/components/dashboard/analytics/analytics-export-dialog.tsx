@@ -20,6 +20,9 @@ interface AnalyticsExportDialogProps {
   analyticsFilters?: any;
   currentData?: any[];
   totalCount?: number;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 export const AnalyticsExportDialog = ({
@@ -30,10 +33,15 @@ export const AnalyticsExportDialog = ({
   viewMode,
   analyticsFilters,
   currentData,
-  totalCount
+  totalCount,
+  open,
+  onOpenChange,
+  hideTrigger = false
 }: AnalyticsExportDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [exportTitle, setExportTitle] = useState(title || 'Lista de personas');
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open !== undefined ? open : internalOpen;
+  const setIsOpen = onOpenChange || setInternalOpen;
+  const [exportTitle, setExportTitle] = useState(title || 'Analítica y Reportes');
   const [selectedColumns, setSelectedColumns] = useState<string[]>([
     'identification',
     'firstName',
@@ -128,12 +136,14 @@ export const AnalyticsExportDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="flex items-center gap-2">
-          <Settings className="h-4 w-4" />
-          Exportar con opciones
-        </Button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Exportar con opciones
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Opciones de Exportación</DialogTitle>

@@ -1,70 +1,90 @@
-import { Metadata } from 'next';
 import Link from 'next/link';
-
-import LoginForm from '@/components/auth/login-form';
-import ApiStatus from '@/components/auth/api-status';
 import Image from 'next/image';
-
-export const metadata: Metadata = {
-  title: 'Authentication',
-  description: 'Authentication forms built using the components.'
-};
+import { ArrowLeft } from 'lucide-react';
+import LoginForm from '@/components/auth/login-form';
+import { SetupRedirectGuard } from '@/components/auth/setup-redirect-guard';
 
 export default function LoginViewPage() {
   return (
-    <div className='relative h-screen flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-2 lg:px-0'>
-      <div className='relative order-last hidden h-full flex-col bg-muted p-10 text-white dark:border-r lg:flex'>
-        <div className='absolute inset-0 bg-zinc-900'>
-          <Image
-            src='https://ik.imagekit.io/stevenrosales/app-comuna/background.jpg?updatedAt=1737246840837'
-            alt='Logo'
-            layout='fill'
-            className='object-cover brightness-50'
-          />
-        </div>
-        <div className='relative z-20 flex items-center text-lg font-medium'>
-          <Link className='flex items-center space-x-2' href='/'>
-            <svg
-              xmlns='http://www.w3.org/2000/svg'
-              className='h-8 w-8'
-              fill='none'
-              viewBox='0 0 24 24'
-              stroke='currentColor'
-            >
-              <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                strokeWidth='2'
-                d='M11 19l-7-7 7-7m8 14l-7-7 7-7'
-              />
-            </svg>
-            <span>Regresar</span>
+    <div className='grid min-h-screen w-full lg:grid-cols-2'>
+      <SetupRedirectGuard />
+
+      {/* Left Column: Form */}
+      <div className='flex flex-col justify-between bg-background p-6 sm:p-10'>
+        <div>
+          <Link
+            href='/'
+            className='inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+          >
+            <ArrowLeft className='h-3.5 w-3.5' />
+            Volver al inicio
           </Link>
-          <span className='w-full text-end text-2xl font-bold tracking-tight text-white dark:text-white'>
-            COMUNA BAMBIL COLLAO
+        </div>
+
+        <div className='mx-auto my-auto flex w-full max-w-[380px] flex-col space-y-6 py-8'>
+          <div className='space-y-3'>
+            <div className='flex items-center gap-2.5'>
+              <div className='relative h-10 w-10 overflow-hidden rounded-xl border bg-card p-1'>
+                <Image
+                  src='/icon.webp'
+                  alt='Escudo Comuna Bambil Collao'
+                  fill
+                  className='object-contain'
+                  priority
+                />
+              </div>
+              <div>
+                <p className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
+                  Comuna Bambil Collao
+                </p>
+                <p className='text-[11px] text-muted-foreground'>
+                  Panel Administrativo
+                </p>
+              </div>
+            </div>
+
+            <div className='space-y-1 pt-2'>
+              <h1 className='text-2xl font-bold tracking-tight'>
+                Inicia sesión
+              </h1>
+              <p className='text-sm text-muted-foreground'>
+                Ingresa tus credenciales para acceder al sistema comunal.
+              </p>
+            </div>
+          </div>
+
+          <LoginForm />
+        </div>
+
+        <p className='text-center text-xs text-muted-foreground lg:text-left'>
+          Santa Elena, Ecuador · Portal de Gestión Comunitaria
+        </p>
+      </div>
+
+      {/* Right Column: Editorial Visual */}
+      <div className='relative hidden overflow-hidden bg-zinc-950 lg:flex lg:flex-col lg:justify-between lg:p-10 lg:text-white'>
+        <Image
+          src='/login-community.jpg'
+          alt='Comuna Bambil Collao'
+          fill
+          className='object-cover opacity-70'
+          priority
+        />
+        <div className='absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/40' />
+
+        <div className='relative z-10 flex items-center justify-between'>
+          <span className='inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur-sm'>
+            Parroquia Colonche · Santa Elena
           </span>
         </div>
-        <div className='relative z-20 mt-auto'>
-          <blockquote className='space-y-2'>
-            <p className='text-end text-lg'>
-              &ldquo;Trabajando por una mejor comunidad.&rdquo;
-            </p>
-          </blockquote>
-        </div>
-      </div>
-      <div className='flex h-full items-center p-4 lg:p-8'>
-        <div className='mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]'>
-          <div className='flex flex-col space-y-2 text-center'>
-            <h1 className='text-2xl font-semibold tracking-tight'>
-              Inicia sesión
-            </h1>
-            <p className='text-sm text-muted-foreground'>
-              Inicia sesión para acceder a tu cuenta
-            </p>
-          </div>
-          <LoginForm />
-          {/* Temporary API status component for debugging */}
-          {process.env.NODE_ENV === 'development' && <ApiStatus />}
+
+        <div className='relative z-10 max-w-md space-y-2'>
+          <p className='text-xl font-semibold leading-snug tracking-tight'>
+            &ldquo;Trabajando por una mejor comunidad.&rdquo;
+          </p>
+          <p className='text-xs text-white/75'>
+            Gestión de comuneros, catastro territorial, colectas solidarias, fondos y caja.
+          </p>
         </div>
       </div>
     </div>

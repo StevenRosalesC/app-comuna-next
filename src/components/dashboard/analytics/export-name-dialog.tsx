@@ -8,14 +8,25 @@ import { Label } from '@/components/ui/label';
 import { Download } from 'lucide-react';
 
 interface ExportNameDialogProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   onExport: (reportName: string, type: 'pdf' | 'excel') => void;
   defaultTitle?: string;
   type: 'pdf' | 'excel';
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export const ExportNameDialog = ({ children, onExport, defaultTitle = 'Reporte de Análisis', type }: ExportNameDialogProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+export const ExportNameDialog = ({
+  children,
+  onExport,
+  defaultTitle = 'Reporte de Análisis',
+  type,
+  open,
+  onOpenChange
+}: ExportNameDialogProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open !== undefined ? open : internalOpen;
+  const setIsOpen = onOpenChange || setInternalOpen;
   const [reportName, setReportName] = useState(defaultTitle);
 
   const handleExport = () => {
@@ -34,9 +45,7 @@ export const ExportNameDialog = ({ children, onExport, defaultTitle = 'Reporte d
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Nombre del Reporte</DialogTitle>

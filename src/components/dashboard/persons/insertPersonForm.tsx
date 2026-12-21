@@ -121,9 +121,16 @@ export default function InsertPersonForm({
       }
       toast.error(response.message);
     },
-    onError: (_error, _vars, context) => {
+    onError: (error: any, _vars, context) => {
       toast.dismiss(context?.toastId);
-      toast.error('Error al guardar la persona');
+      const rawMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Error al guardar la persona';
+      const message = Array.isArray(rawMessage)
+        ? rawMessage.join(', ')
+        : rawMessage;
+      toast.error(message);
     }
   });
 
@@ -173,7 +180,9 @@ export default function InsertPersonForm({
               name='identification'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cédula</FormLabel>
+                  <FormLabel>
+                    Cédula <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder='Ej: 0912345678' {...field} />
                   </FormControl>
@@ -187,7 +196,9 @@ export default function InsertPersonForm({
               name='gender'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Género</FormLabel>
+                  <FormLabel>
+                    Género <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <Select
                     onValueChange={(value) => field.onChange(Number(value))}
                     value={field.value?.toString()}
@@ -212,7 +223,9 @@ export default function InsertPersonForm({
               name='firstName'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nombres</FormLabel>
+                  <FormLabel>
+                    Nombres <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder='Ingrese los nombres' {...field} />
                   </FormControl>
@@ -226,7 +239,9 @@ export default function InsertPersonForm({
               name='lastName'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Apellidos</FormLabel>
+                  <FormLabel>
+                    Apellidos <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder='Ingrese los apellidos' {...field} />
                   </FormControl>
@@ -240,7 +255,9 @@ export default function InsertPersonForm({
               name='birthDate'
               render={({ field }) => (
                 <FormItem className='sm:col-span-2'>
-                  <FormLabel>Fecha de nacimiento</FormLabel>
+                  <FormLabel>
+                    Fecha de nacimiento <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input type='date' {...field} />
                   </FormControl>
@@ -375,7 +392,9 @@ export default function InsertPersonForm({
               name='disabilityPercentage'
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Porcentaje de discapacidad (%)</FormLabel>
+                  <FormLabel>
+                    Porcentaje de discapacidad (%) <span className='text-destructive'>*</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
                       type='number'

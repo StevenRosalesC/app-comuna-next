@@ -1,11 +1,11 @@
-import { NEXT_PUBLIC_APP_URL } from '@/lib/env.config';
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = NEXT_PUBLIC_APP_URL
-    ? (NEXT_PUBLIC_APP_URL.startsWith('http')
-        ? NEXT_PUBLIC_APP_URL
-        : `https://${NEXT_PUBLIC_APP_URL}`)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
+  const baseUrl = appUrl
+    ? appUrl.startsWith('http')
+      ? appUrl
+      : `https://${appUrl}`
     : '';
 
   return [

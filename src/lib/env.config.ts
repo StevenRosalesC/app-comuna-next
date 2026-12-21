@@ -85,13 +85,20 @@ const envSchema = z
     }
   });
 
-// Validar las variables de entorno
+// Validate environment variables at runtime (skip strict throw during next build)
+const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
 const env = envSchema.safeParse(process.env);
-if (!env.success) {
-  throw new Error(`Invalid environment variables `);
+if (!env.success && !isBuildPhase) {
+  throw new Error(
+    `Invalid environment variables: ${env.error.issues.map((i) => i.path.join('.')).join(', ')}`
+  );
 }
 
-// Exportar las variables validadas
+const resolvedEnv = (
+  env.success ? env.data : process.env
+) as z.infer<typeof envSchema>;
+
+// Export validated variables
 export const {
   API_URL,
   NEXT_PUBLIC_APP_URL,
@@ -106,4 +113,4 @@ export const {
   MINIO_BUCKET,
   MINIO_PUBLIC_URL,
   NEXT_PUBLIC_CACHE_REVALIDATE
-} = env.data;
+} = resolvedEnv;

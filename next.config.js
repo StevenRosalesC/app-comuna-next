@@ -42,6 +42,7 @@ const nextConfig = {
     cpus: 1
   },
   async headers() {
+    const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
     const securityHeaders = [
       {
         key: 'X-Content-Type-Options',
@@ -67,6 +68,14 @@ const nextConfig = {
         key: 'Content-Security-Policy',
         value: "frame-ancestors 'self'"
       },
+      ...(!allowIndexing
+        ? [
+            {
+              key: 'X-Robots-Tag',
+              value: 'noindex, nofollow, noarchive'
+            }
+          ]
+        : []),
       ...(process.env.NODE_ENV === 'production'
         ? [
             {

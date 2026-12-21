@@ -14,9 +14,23 @@ import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
+const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
+
 export const metadata: Metadata = {
   title: 'Comuna Bambil Collao | App',
-  description: 'App de la Comuna Bambil Collao'
+  description: 'App de la Comuna Bambil Collao',
+  robots: allowIndexing
+    ? { index: true, follow: true }
+    : {
+        index: false,
+        follow: false,
+        nocache: true,
+        googleBot: {
+          index: false,
+          follow: false,
+          noimageindex: true
+        }
+      }
 };
 
 export const viewport: Viewport = {

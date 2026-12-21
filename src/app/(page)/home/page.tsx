@@ -2,6 +2,8 @@ import { NEXT_PUBLIC_APP_URL } from '@/lib/env.config';
 import { Metadata } from 'next';
 import HomePage from '../page';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Comuna Bambil Collao | Inicio',
   description:

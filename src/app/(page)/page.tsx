@@ -6,13 +6,15 @@ import TourismSection from '@/components/page/tourism-section';
 import { NEXT_PUBLIC_APP_URL } from '@/lib/env.config';
 import { getPageInfo } from '@/services/page';
 import { Metadata } from 'next';
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import { PageData } from 'types';
 
-const HeroSection = dynamic(() => import('@/components/page/hero-section'));
-const NoticesSection = dynamic(
+const HeroSection = nextDynamic(() => import('@/components/page/hero-section'));
+const NoticesSection = nextDynamic(
   () => import('@/components/page/notices-section')
 );
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Comuna Bambil Collao | Inicio',

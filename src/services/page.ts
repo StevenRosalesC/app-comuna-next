@@ -16,13 +16,21 @@ const API_URL = rawApiUrl
     : `${rawApiUrl}/api`
   : '';
 
+const FETCH_TIMEOUT_MS = 5000;
+
+const fetchWithTimeout = (url: string, init: RequestInit = {}) =>
+  fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+  });
+
 export const getAllNews = async (
   limit: number,
   offset: number
 ): Promise<{ count: number; data: Notice[] }> => {
   try {
     if (!API_URL) return { count: 0, data: [] };
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${API_URL}/news/published?limit=${limit}&offset=${offset}`,
       {
         method: 'GET',
@@ -56,7 +64,7 @@ export const getAllNews = async (
 export const getNew = async (id: string): Promise<Notice | null> => {
   try {
     if (!API_URL) return null;
-    const response = await fetch(`${API_URL}/news/${id}`, {
+    const response = await fetchWithTimeout(`${API_URL}/news/${id}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json'
@@ -86,7 +94,7 @@ export const getPageInfo = async (): Promise<PageData> => {
         news: []
       };
     }
-    const response = await fetch(`${API_URL}/page`, {
+    const response = await fetchWithTimeout(`${API_URL}/page`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json'
@@ -125,7 +133,7 @@ export const getNoticeByTitle = async (
 ): Promise<Notice | null> => {
   try {
     if (!API_URL) return null;
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${API_URL}/news/title/${encodeURIComponent(title)}`,
       {
         method: 'GET',
@@ -149,7 +157,7 @@ export const getNoticeByTitle = async (
 export const getNoticeBySlug = async (slug: string): Promise<Notice | null> => {
   try {
     if (!API_URL) return null;
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${API_URL}/news/slug/${encodeURIComponent(slug)}`,
       {
         method: 'GET',

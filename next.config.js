@@ -39,7 +39,9 @@ const nextConfig = {
   output: process.env.NODE_ENV !== 'production' ? undefined : 'standalone',
   experimental: {
     optimizeCss: false,
-    cpus: 1
+    ...(process.env.NEXT_BUILD_CPUS
+      ? { cpus: Number(process.env.NEXT_BUILD_CPUS) }
+      : {})
   },
   async headers() {
     const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';

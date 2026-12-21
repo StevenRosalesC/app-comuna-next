@@ -5,8 +5,12 @@ node_modules
 .dev
 .husky
 .DS_Store
+.env
 *.local
 .env*.local
+.taste-skill
+docs
+README*.md
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

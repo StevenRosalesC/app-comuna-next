@@ -1,14 +1,12 @@
 import { getToken } from '@/app/actions/auth-actions';
 import axios from 'axios';
 
-const url = process.env.NEXT_PUBLIC_API_URL as string;
-
-if (!url) {
-  throw new Error('NEXT_PUBLIC_API_URL is not defined');
-}
+const rawUrl = (process.env.NEXT_PUBLIC_API_URL || '').trim();
+const url =
+  rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
 
 const apiCommunity = axios.create({
-  baseURL: url,
+  baseURL: url || undefined,
   timeout: 10000 // 10 seconds timeout
 });
 
